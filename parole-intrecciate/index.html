@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Parole intrecciate — Crucipuzzle in italiano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#dcebe2; --bg2:#c7dfd2; --panel:#f4faf6; --panel2:#e6f2ea;
+    --ink:#10312a; --muted:#4d6f64; --line:#b9d4c5;
+    --deep:#0c3b32; --deep2:#11584a; --accent:#e4572e; --amber:#f2b705;
+    --tile:#ffffff; --tile-ink:#173f35; --sel:#ffd23f;
+    --shadow:0 18px 40px rgba(12,59,50,.18);
+    --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#08211c; --bg2:#0a2c25; --panel:#0e332b; --panel2:#123e34;
+      --ink:#eaf6ef; --muted:#a7c8b8; --line:#1e5245;
+      --deep:#06231e; --deep2:#0d4a3d; --accent:#ff7a4d; --amber:#ffc21f;
+      --tile:#144237; --tile-ink:#eefaf2; --sel:#f2b705;
+      --shadow:0 18px 40px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Nunito",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 500px at 110% -10%, color-mix(in srgb, var(--amber) 26%, transparent), transparent 60%),
+      radial-gradient(800px 520px at -10% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 55%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 40px}
+  h1,h2,.display{font-family:"Baloo 2","Nunito",sans-serif}
+  button{font-family:inherit;cursor:pointer;min-height:44px}
+  button:focus-visible, input:focus-visible, summary:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin:6px 2px 16px}
+  .title h1{margin:0;font-size:clamp(34px,6vw,54px);line-height:.95;letter-spacing:.2px;color:var(--deep)}
+  @media (prefers-color-scheme: dark){ .title h1{color:#f2fbf5} }
+  .title h1 .hl{color:var(--accent)}
+  .title p{margin:6px 0 0;color:var(--muted);font-weight:700;font-size:clamp(14px,2.4vw,17px)}
+  .badges{display:flex;gap:8px;flex-wrap:wrap}
+  .badge{background:var(--deep);color:#eaf6ef;border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px;display:inline-flex;gap:7px;align-items:center}
+  .badge.alt{background:var(--amber);color:#3a2b00}
+  .badge svg{width:16px;height:16px}
+
+  /* ---------- mode tabs ---------- */
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .mode{
+    border:2px solid var(--line);background:var(--panel);color:var(--ink);
+    border-radius:16px;padding:12px 10px;text-align:left;display:flex;gap:10px;align-items:center;
+    transition:transform .15s,border-color .15s,background .15s;
+  }
+  .mode:hover{transform:translateY(-2px)}
+  .mode .ic{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--panel2);color:var(--deep2)}
+  .mode .ic svg{width:22px;height:22px}
+  .mode b{display:block;font-family:"Baloo 2",sans-serif;font-size:17px;line-height:1.05}
+  .mode span{font-size:12.5px;color:var(--muted);font-weight:700;line-height:1.25;display:block;margin-top:2px}
+  .mode[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:#eaf6ef}
+  .mode[aria-pressed="true"] span{color:#bcd9cb}
+  .mode[aria-pressed="true"] .ic{background:rgba(255,255,255,.14);color:var(--amber)}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .board-card{padding:16px}
+  .side{padding:16px;display:flex;flex-direction:column;gap:16px}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:8px 6px;text-align:center}
+  .stat small{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .stat b{font-family:"Baloo 2",sans-serif;font-size:21px;line-height:1.15}
+  .progress{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:12px}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--deep2),var(--amber));border-radius:999px;transition:width .4s}
+
+  .board-wrap{position:relative}
+  .grid{
+    --n:10;
+    display:grid;grid-template-columns:repeat(var(--n),1fr);gap:4px;
+    width:min(100%,600px);margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  .cell{
+    aspect-ratio:1;display:grid;place-items:center;border-radius:22%;
+    background:var(--tile);color:var(--tile-ink);
+    font-family:"Baloo 2",sans-serif;font-weight:700;
+    font-size:clamp(13px,4.6vw,25px);line-height:1;
+    border:1px solid var(--line);
+    transition:background .12s,transform .12s,color .12s;
+  }
+  .grid[data-n="8"] .cell{font-size:clamp(17px,5.6vw,30px)}
+  .grid[data-n="11"] .cell,.grid[data-n="12"] .cell{font-size:clamp(12px,4vw,22px)}
+  .cell.sel{background:var(--sel);color:#3a2b00;transform:scale(1.1);border-color:#c99300;z-index:1}
+  .cell.found{color:#17301f;border-color:transparent}
+  .cell.hint{animation:hintPulse .45s ease-in-out 3}
+  @keyframes hintPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,183,5,0)}50%{box-shadow:0 0 0 4px var(--amber);transform:scale(1.14)}}
+  .grid.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .paused-veil{
+    position:absolute;inset:0;display:none;place-items:center;text-align:center;
+    background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(6px);
+    border-radius:16px;z-index:3;padding:20px;
+  }
+  .paused-veil.on{display:grid}
+  .paused-veil h2{margin:0 0 6px;font-size:30px}
+  .paused-veil p{margin:0 0 14px;color:var(--muted);font-weight:700}
+
+  .msg{min-height:30px;text-align:center;font-weight:800;font-size:16px;margin:12px 4px 2px}
+  .msg.good{color:var(--deep2)}
+  @media (prefers-color-scheme: dark){ .msg.good{color:#7fe3b1} }
+  .msg.bad{color:var(--accent)}
+
+  .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+  .btn{
+    border:2px solid var(--line);background:var(--panel);color:var(--ink);
+    border-radius:999px;padding:9px 18px;font-weight:800;font-size:15px;
+    display:inline-flex;gap:8px;align-items:center;transition:transform .15s,background .15s;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn svg{width:18px;height:18px}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.deep{background:var(--deep);border-color:var(--deep);color:#eaf6ef}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+  /* ---------- side ---------- */
+  .side h2{margin:0 0 8px;font-size:19px}
+  .group-label{font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 7px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{
+    border:2px solid var(--line);background:var(--panel2);color:var(--ink);
+    border-radius:999px;padding:7px 13px;font-weight:800;font-size:14px;min-height:40px;
+    transition:background .15s,border-color .15s;
+  }
+  .chip[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:#eaf6ef}
+  .chip:disabled{opacity:.45;cursor:not-allowed}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .seg .chip{padding:7px 2px;font-size:13px}
+  .words{display:flex;flex-wrap:wrap;gap:7px}
+  .word{
+    display:inline-flex;align-items:center;gap:7px;
+    background:var(--panel2);border:1px solid var(--line);
+    padding:7px 12px;border-radius:999px;font-weight:800;letter-spacing:.06em;font-size:14.5px;
+  }
+  .word .dot{width:10px;height:10px;border-radius:50%;background:var(--c,#bbb);flex:0 0 auto}
+  .word.done{opacity:.62;text-decoration:line-through;text-decoration-thickness:2px}
+  .daily-note,.duel-note{background:var(--panel2);border:1px dashed var(--line);border-radius:14px;padding:11px 13px;font-weight:700;font-size:14px;line-height:1.45}
+  .daily-note b{color:var(--accent)}
+  [hidden]{display:none !important}
+
+  .players{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .player{border:2px solid var(--line);border-radius:14px;padding:10px;background:var(--panel2);transition:border-color .2s,background .2s}
+  .player.turn{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 16%,var(--panel2))}
+  .player input{
+    width:100%;border:none;background:transparent;color:var(--ink);
+    font-family:"Baloo 2",sans-serif;font-weight:700;font-size:16px;padding:2px 0;min-height:32px;
+  }
+  .player .pts{font-family:"Baloo 2",sans-serif;font-size:26px;line-height:1}
+  .player small{color:var(--muted);font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em}
+  .turn-line{text-align:center;font-weight:800;margin-top:9px;min-height:24px}
+
+  details.how{border-top:1px solid var(--line);padding-top:12px}
+  details.how summary{cursor:pointer;font-weight:800;font-family:"Baloo 2",sans-serif;font-size:16px;padding:6px 0;min-height:36px}
+  details.how ul{margin:6px 0 0;padding-left:20px;line-height:1.55;font-weight:600;color:var(--muted)}
+  details.how b{color:var(--ink)}
+
+  /* ---------- win overlay ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:18px;
+    background:rgba(4,26,21,.62);backdrop-filter:blur(4px);overflow:hidden;
+  }
+  .overlay.on{display:grid}
+  .win{
+    position:relative;background:var(--panel);color:var(--ink);border-radius:24px;
+    max-width:440px;width:100%;padding:28px 24px;text-align:center;box-shadow:var(--shadow);
+    animation:pop .35s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+  .win .trophy{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;background:var(--amber);display:grid;place-items:center;color:#5c4300}
+  .win .trophy svg{width:34px;height:34px}
+  .win h2{margin:4px 0 2px;font-size:32px;line-height:1.05}
+  .win .sub{color:var(--muted);font-weight:700;margin:0 0 14px}
+  .stars{font-size:34px;letter-spacing:6px;color:var(--amber);line-height:1;margin-bottom:14px}
+  .stars .off{color:var(--line)}
+  .win-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+  .win-stats div{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 4px}
+  .win-stats small{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  .win-stats b{font-family:"Baloo 2",sans-serif;font-size:20px}
+  .win .actions{margin-top:0}
+  .confetti{position:absolute;top:-14px;width:9px;height:15px;border-radius:2px;animation:fall linear forwards;pointer-events:none}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  @media (prefers-reduced-motion: reduce){
+    .confetti{display:none}
+    .win,.grid.shake,.cell.hint{animation:none}
+    *{transition:none !important}
+  }
+
+  footer{text-align:center;color:var(--muted);font-weight:700;font-size:13.5px;margin-top:22px;line-height:1.5}
+
+  @media (max-width:860px){
+    .layout{grid-template-columns:1fr}
+    .side{order:2}
+    .modes{grid-template-columns:1fr 1fr 1fr;gap:7px}
+    .mode{flex-direction:column;text-align:center;padding:11px 5px;gap:6px}
+    .mode span span{display:none}
+    .mode b{font-size:15px}
+    .stats{grid-template-columns:repeat(4,1fr)}
+    .stat b{font-size:18px}
+    .board-card{padding:12px 10px}
+    .grid{gap:3px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="title">
+      <h1>Parole <span class="hl">intrecciate</span></h1>
+      <p>Il crucipuzzle in italiano: trova tutte le parole nascoste nella griglia.</p>
+    </div>
+    <div class="badges">
+      <span class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+        13–17 anni
+      </span>
+      <span class="badge alt" id="recordBadge">Record di sessione: —</span>
+    </div>
+  </header>
+
+  <nav class="modes" aria-label="Modalità di gioco">
+    <button class="mode" id="modeSolo" aria-pressed="true">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></span>
+      <span><b>Gioca</b><span>Temi e livelli a scelta, senza fretta</span></span>
+    </button>
+    <button class="mode" id="modeDaily" aria-pressed="false">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m12 13 1.2 2.4 2.6.4-1.9 1.9.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.9 2.6-.4z" fill="currentColor" stroke="none"/></svg></span>
+      <span><b>Sfida del giorno</b><span>La stessa griglia per tutti, in ogni Paese</span></span>
+    </button>
+    <button class="mode" id="modeDuel" aria-pressed="false">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5 19.5 9.5M17 3l4 4M9.5 19.5 4.5 14.5M7 21l-4-4"/><path d="M13 6 6 13l-2.5.5L4 11 11 4zM11 18l7-7 2.5-.5L20 13l-7 7z"/></svg></span>
+      <span><b>Duello 2P</b><span>Due giocatori, stesso schermo, a turno</span></span>
+    </button>
+  </nav>
+
+  <div class="layout">
+    <section class="card board-card" aria-label="Griglia di gioco">
+      <div class="stats">
+        <div class="stat"><small>Tempo</small><b id="statTime">0:00</b></div>
+        <div class="stat"><small>Punti</small><b id="statScore">0</b></div>
+        <div class="stat"><small>Trovate</small><b id="statFound">0/0</b></div>
+        <div class="stat"><small>Aiuti</small><b id="statHints">0</b></div>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+
+      <div class="board-wrap">
+        <div class="grid" id="grid" role="grid" aria-label="Griglia di lettere"></div>
+        <div class="paused-veil" id="pausedVeil">
+          <div>
+            <h2>In pausa</h2>
+            <p>Il tempo è fermo e la griglia è nascosta.</p>
+            <button class="btn primary" id="resumeBtn">Riprendi a giocare</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="msg" id="msg" aria-live="polite">Trascina sulle lettere per selezionare una parola.</p>
+
+      <div class="actions">
+        <button class="btn" id="hintBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>
+          Aiuto (−15)
+        </button>
+        <button class="btn" id="pauseBtn">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>
+          Pausa
+        </button>
+        <button class="btn" id="passBtn" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          Passo il turno
+        </button>
+        <button class="btn" id="soundBtn" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path id="soundWaves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+          <span id="soundLabel">Suoni sì</span>
+        </button>
+        <button class="btn deep" id="newBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg>
+          Nuova partita
+        </button>
+      </div>
+    </section>
+
+    <aside class="card side">
+      <div id="dailyBox" class="daily-note" hidden></div>
+
+      <div id="duelBox" hidden>
+        <h2>Duello</h2>
+        <div class="players">
+          <div class="player" id="player0">
+            <small>Giocatore 1</small>
+            <input id="name0" value="Giocatore 1" maxlength="14" aria-label="Nome giocatore 1">
+            <div class="pts" id="pts0">0</div>
+          </div>
+          <div class="player" id="player1">
+            <small>Giocatore 2</small>
+            <input id="name1" value="Giocatore 2" maxlength="14" aria-label="Nome giocatore 2">
+            <div class="pts" id="pts1">0</div>
+          </div>
+        </div>
+        <p class="turn-line" id="turnLine"></p>
+        <p class="duel-note">A turno: chi trova una parola guadagna i suoi punti e passa la mano. Hai <b>45 secondi</b> a turno, poi il turno passa da solo.</p>
+      </div>
+
+      <div id="setupBox">
+        <p class="group-label">Tema</p>
+        <div class="chips" id="themeChips"></div>
+        <p class="group-label" style="margin-top:14px">Difficoltà</p>
+        <div class="seg" id="diffSeg"></div>
+        <p id="diffDesc" style="margin:9px 2px 0;color:var(--muted);font-weight:700;font-size:13.5px;line-height:1.45"></p>
+      </div>
+
+      <div>
+        <h2>Parole da trovare</h2>
+        <div class="words" id="wordList"></div>
+      </div>
+
+      <details class="how">
+        <summary>Come si gioca</summary>
+        <ul>
+          <li><b>Trascina</b> il dito o il mouse sulle lettere, in linea retta: orizzontale, verticale o diagonale.</li>
+          <li>Ai livelli alti le parole possono essere anche <b>al contrario</b>.</li>
+          <li>Ogni parola vale <b>10 punti per lettera</b>, più un bonus se sei veloce.</li>
+          <li>L'<b>aiuto</b> fa lampeggiare la prima lettera di una parola, ma costa 15 punti.</li>
+          <li>Nella <b>Sfida del giorno</b> la griglia è identica per tutti nel mondo: finiscila e copia il risultato per sfidare gli amici.</li>
+        </ul>
+      </details>
+    </aside>
+  </div>
+
+  <footer>Parole intrecciate · Giochi per tutti — una sfida nuova ogni giorno, ovunque tu sia.</footer>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+  <div class="win">
+    <div class="trophy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 5h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/><path d="M12 14v3M8.5 20h7M10 17h4l.7 3H9.3z"/></svg>
+    </div>
+    <h2 id="winTitle">Griglia completata!</h2>
+    <p class="sub" id="winSub"></p>
+    <div class="stars" id="winStars"></div>
+    <div class="win-stats">
+      <div><small>Tempo</small><b id="winTime">0:00</b></div>
+      <div><small>Punti</small><b id="winScore">0</b></div>
+      <div><small>Parole</small><b id="winWords">0</b></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="copyBtn">Copia risultato</button>
+      <button class="btn" id="againBtn">Ancora</button>
+      <button class="btn primary" id="nextBtn">Livello successivo</button>
+    </div>
+    <p class="msg" id="copyMsg" aria-live="polite" style="margin-top:10px"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- data ---------------- */
+  var THEMES = {
+    "Animali":   ["ELEFANTE","GIRAFFA","LEONE","TIGRE","LUPO","ORSO","VOLPE","CAVALLO","DELFINO","AQUILA","FARFALLA","TARTARUGA","PINGUINO","SCIMMIA","ZEBRA","GUFO","CONIGLIO","PANDA"],
+    "Cucina":    ["PASTA","PIZZA","RISOTTO","LASAGNA","TIRAMISU","GNOCCHI","BRUSCHETTA","MOZZARELLA","POMODORO","BASILICO","OLIVE","FORMAGGIO","GELATO","CAFFE","MINESTRA","FOCACCIA"],
+    "Viaggi":    ["TRENO","AEREO","VALIGIA","MAPPA","ISOLA","MONTAGNA","SPIAGGIA","PORTO","FARO","VIAGGIO","PASSAPORTO","BUSSOLA","CAMPEGGIO","HOTEL","FIUME","DESERTO"],
+    "Natura":    ["ALBERO","FIORE","SOLE","LUNA","STELLA","PIOGGIA","NEVE","VENTO","BOSCO","LAGO","MARE","VULCANO","PRATO","FOGLIA","ARCOBALENO","CASCATA"],
+    "Musica":    ["CHITARRA","PIANO","VIOLINO","TROMBA","FLAUTO","BATTERIA","CANZONE","RITMO","MELODIA","CONCERTO","CORO","ARPA","ORGANO","TAMBURO","VIOLONCELLO"],
+    "Sport":     ["CALCIO","TENNIS","NUOTO","CORSA","CICLISMO","PALLAVOLO","BASKET","GOLF","BOXE","JUDO","ATLETICA","CANOA","SURF","SCHERMA","ARRAMPICATA"],
+    "Città":     ["ROMA","MILANO","NAPOLI","TORINO","FIRENZE","VENEZIA","BOLOGNA","GENOVA","PALERMO","BARI","VERONA","PADOVA","TRIESTE","CATANIA","PERUGIA","CAGLIARI"],
+    "Spazio":    ["PIANETA","COMETA","ORBITA","RAZZO","GALASSIA","ASTEROIDE","TELESCOPIO","ECLISSI","GRAVITA","SATELLITE","UNIVERSO","STELLA","METEORA","COSMO"]
+  };
+  var THEME_NAMES = Object.keys(THEMES);
+
+  var DIFFS = [
+    {id:"facile",   label:"Facile",   size:8,  count:6,  dirs:[[0,1],[1,0]],
+     desc:"Griglia 8×8, 6 parole solo in orizzontale e verticale. Per scaldarsi."},
+    {id:"medio",    label:"Medio",    size:10, count:8,  dirs:[[0,1],[1,0],[1,1],[-1,1]],
+     desc:"Griglia 10×10, 8 parole anche in diagonale. La sfida del giorno è a questo livello."},
+    {id:"difficile",label:"Difficile",size:11, count:10, dirs:[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]],
+     desc:"Griglia 11×11, 10 parole in ogni direzione, anche al contrario."},
+    {id:"esperto",  label:"Esperto",  size:12, count:12, dirs:[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]],
+     desc:"Griglia 12×12, 12 parole nascoste ovunque. Solo per occhi allenati."}
+  ];
+
+  var COLORS = ["#ffd23f","#8ce8b0","#ffb3c7","#9fd8ff","#ffc48f","#d3b8ff","#a8ecdd","#f9f871","#ffb59e","#b8e986","#f7a8d8","#93c5fd"];
+  var FILL = "AAAAEEEEIIIIOOOONNNNRRRRSSSSTTTTLLLLCCCCUUUUMMMPPPPGGVVBBFFHHZZQQ";
+
+  /* ---------------- rng ---------------- */
+  function mulberry32(seed){
+    var a = seed >>> 0;
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rng){
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(rng() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ---------------- state ---------------- */
+  var state = {
+    mode: "solo",            // solo | daily | duel
+    theme: "Animali",
+    diffIdx: 1,
+    size: 10,
+    grid: [],                // letters
+    placements: {},          // word -> {cells:[idx], color}
+    words: [],               // ordered word list
+    found: {},               // word -> true
+    score: 0,
+    hints: 0,
+    errors: 0,
+    seconds: 0,
+    playing: false,
+    paused: false,
+    finished: false,
+    sound: true,
+    record: null,
+    // duel
+    turn: 0,
+    playerScores: [0,0],
+    turnLeft: 45,
+    dailyLabel: ""
+  };
+
+  /* ---------------- dom ---------------- */
+  function $(id){ return document.getElementById(id); }
+  var gridEl = $("grid"), msgEl = $("msg"), wordListEl = $("wordList");
+
+  /* ---------------- sound ---------------- */
+  var audioCtx = null;
+  function beep(freq, dur, delay, type){
+    if (!state.sound) return;
+    try{
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + (delay || 0);
+      var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type || "sine"; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + dur + 0.05);
+    }catch(e){}
+  }
+  function sndFound(){ beep(660,.16,0); beep(880,.2,.09); }
+  function sndBad(){ beep(196,.18,0,"triangle"); }
+  function sndWin(){ [523,659,784,1046].forEach(function(f,i){ beep(f,.28,i*.13); }); }
+  function sndTurn(){ beep(440,.12,0,"triangle"); }
+
+  /* ---------------- puzzle generation ---------------- */
+  function generate(theme, diff, rng){
+    var bank = THEMES[theme].filter(function(w){ return w.length <= diff.size; });
+    for (var attempt = 0; attempt < 60; attempt++){
+      var picked = shuffle(bank, rng).slice(0, diff.count)
+        .sort(function(a,b){ return b.length - a.length; });
+      var cells = new Array(diff.size * diff.size).fill(null);
+      var placements = {};
+      var ok = true;
+      for (var wi = 0; wi < picked.length && ok; wi++){
+        var word = picked[wi], placed = false;
+        for (var t = 0; t < 300 && !placed; t++){
+          var d = diff.dirs[Math.floor(rng() * diff.dirs.length)];
+          var r = Math.floor(rng() * diff.size), c = Math.floor(rng() * diff.size);
+          var endR = r + d[0] * (word.length - 1), endC = c + d[1] * (word.length - 1);
+          if (endR < 0 || endR >= diff.size || endC < 0 || endC >= diff.size) continue;
+          var fits = true, idxs = [];
+          for (var k = 0; k < word.length; k++){
+            var idx = (r + d[0]*k) * diff.size + (c + d[1]*k);
+            if (cells[idx] !== null && cells[idx] !== word[k]){ fits = false; break; }
+            idxs.push(idx);
+          }
+          if (!fits) continue;
+          idxs.forEach(function(idx,k){ cells[idx] = word[k]; });
+          placements[word] = { cells: idxs, color: COLORS[wi % COLORS.length] };
+          placed = true;
+        }
+        if (!placed) ok = false;
+      }
+      if (!ok) continue;
+      for (var i = 0; i < cells.length; i++){
+        if (cells[i] === null) cells[i] = FILL[Math.floor(rng() * FILL.length)];
+      }
+      // present words alphabetically, colors stay with the word
+      var words = picked.slice().sort();
+      return { grid: cells, placements: placements, words: words };
+    }
+    return null;
+  }
+
+  /* ---------------- rendering ---------------- */
+  function fmtTime(s){
+    var m = Math.floor(s / 60), ss = s % 60;
+    return m + ":" + (ss < 10 ? "0" : "") + ss;
+  }
+  function renderGrid(){
+    gridEl.style.setProperty("--n", state.size);
+    gridEl.dataset.n = state.size;
+    gridEl.innerHTML = "";
+    state.grid.forEach(function(letter, i){
+      var d = document.createElement("div");
+      d.className = "cell";
+      d.textContent = letter;
+      d.dataset.idx = i;
+      d.setAttribute("role","gridcell");
+      gridEl.appendChild(d);
+    });
+  }
+  function renderWords(){
+    wordListEl.innerHTML = "";
+    state.words.forEach(function(w){
+      var s = document.createElement("span");
+      s.className = "word" + (state.found[w] ? " done" : "");
+      s.innerHTML = '<span class="dot" style="--c:' + state.placements[w].color + '"></span>' + w;
+      wordListEl.appendChild(s);
+    });
+  }
+  function foundCount(){ return Object.keys(state.found).length; }
+  function renderStats(){
+    $("statTime").textContent = fmtTime(state.seconds);
+    $("statScore").textContent = state.mode === "duel"
+      ? state.playerScores[0] + "–" + state.playerScores[1]
+      : state.score;
+    $("statFound").textContent = foundCount() + "/" + state.words.length;
+    $("statHints").textContent = state.hints;
+    $("progressBar").style.width = (state.words.length ? (foundCount() / state.words.length * 100) : 0) + "%";
+    if (state.mode === "duel"){
+      $("pts0").textContent = state.playerScores[0];
+      $("pts1").textContent = state.playerScores[1];
+      $("player0").classList.toggle("turn", state.turn === 0 && !state.finished);
+      $("player1").classList.toggle("turn", state.turn === 1 && !state.finished);
+      var name = playerName(state.turn);
+      $("turnLine").textContent = state.finished ? "" :
+        "Tocca a " + name + " · " + Math.max(0, Math.ceil(state.turnLeft)) + "s";
+    }
+  }
+  function playerName(i){
+    var v = $("name" + i).value.trim();
+    return v || ("Giocatore " + (i + 1));
+  }
+  function setMsg(text, kind){
+    msgEl.textContent = text;
+    msgEl.className = "msg" + (kind ? " " + kind : "");
+  }
+
+  /* ---------------- game flow ---------------- */
+  function startGame(){
+    var diff, theme, rng;
+    if (state.mode === "daily"){
+      var now = new Date();
+      var seed = now.getUTCFullYear() * 10000 + (now.getUTCMonth() + 1) * 100 + now.getUTCDate();
+      rng = mulberry32(seed);
+      theme = THEME_NAMES[seed % THEME_NAMES.length];
+      diff = DIFFS[1];
+      state.dailyLabel = now.toLocaleDateString("it-IT", {day:"numeric", month:"long", year:"numeric", timeZone:"UTC"});
+      $("dailyBox").innerHTML = "<b>Sfida del giorno</b> · " + state.dailyLabel +
+        "<br>Tema: <b>" + theme + "</b>. Questa griglia è la stessa per chiunque la apra oggi, in qualsiasi Paese: finiscila in fretta e copia il risultato per sfidare gli amici.";
+    } else {
+      rng = mulberry32((Math.random() * 4294967296) >>> 0);
+      theme = state.theme;
+      diff = DIFFS[state.diffIdx];
+    }
+    var puzzle = generate(theme, diff, rng);
+    if (!puzzle){ setMsg("Ops, non riesco a creare la griglia. Riprova.", "bad"); return; }
+
+    state.size = diff.size;
+    state.grid = puzzle.grid;
+    state.placements = puzzle.placements;
+    state.words = puzzle.words;
+    state.found = {};
+    state.score = 0;
+    state.hints = 0;
+    state.errors = 0;
+    state.seconds = 0;
+    state.secondsFloat = 0;
+    state.playing = true;
+    state.paused = false;
+    state.finished = false;
+    state.turn = 0;
+    state.playerScores = [0, 0];
+    state.turnLeft = 45;
+
+    $("pausedVeil").classList.remove("on");
+    $("overlay").classList.remove("on");
+    renderGrid();
+    renderWords();
+    renderStats();
+    setMsg(state.mode === "duel"
+      ? "Tocca a " + playerName(0) + ": trova la prima parola!"
+      : "Tema " + theme + " · trascina sulle lettere per selezionare una parola.");
+  }
+
+  function starsFor(){
+    var perWord = state.words.length ? state.seconds / state.words.length : 999;
+    var stars = 3;
+    if (perWord > 45 || state.hints >= 3) stars = 2;
+    if (perWord > 90 || state.hints >= 6) stars = 1;
+    return stars;
+  }
+
+  function finishGame(){
+    state.finished = true;
+    state.playing = false;
+    renderStats();
+    sndWin();
+    var stars = starsFor();
+    var title, sub;
+    if (state.mode === "duel"){
+      var a = state.playerScores[0], b = state.playerScores[1];
+      if (a === b){ title = "Pareggio!"; sub = playerName(0) + " e " + playerName(1) + " finiscono alla pari, " + a + " a " + b + "."; }
+      else {
+        var winner = a > b ? playerName(0) : playerName(1);
+        title = "Vince " + winner + "!";
+        sub = playerName(0) + " " + a + " punti · " + playerName(1) + " " + b + " punti. Rivincita?";
+      }
+      $("winScore").textContent = a + "–" + b;
+      $("nextBtn").textContent = "Rivincita";
+      $("againBtn").hidden = true;
+    } else {
+      // speed bonus: up to +100, decays with time
+      var bonus = Math.max(0, 100 - Math.floor(state.seconds / 3));
+      state.score += bonus;
+      if (state.record === null || state.score > state.record){
+        state.record = state.score;
+        $("recordBadge").textContent = "Record di sessione: " + state.record;
+      }
+      title = state.mode === "daily" ? "Sfida completata!" : "Griglia completata!";
+      sub = "Bonus velocità +" + bonus + " punti" +
+        (state.hints ? " · " + state.hints + (state.hints === 1 ? " aiuto usato" : " aiuti usati") : " · senza aiuti!");
+      $("winScore").textContent = state.score;
+      $("nextBtn").textContent = state.mode === "daily" ? "Gioca libera" : "Livello successivo";
+      $("againBtn").hidden = false;
+      renderStats();
+    }
+    $("winTitle").textContent = title;
+    $("winSub").textContent = sub;
+    $("winTime").textContent = fmtTime(state.seconds);
+    $("winWords").textContent = state.words.length;
+    var starHtml = "";
+    for (var i = 0; i < 3; i++) starHtml += i < stars ? "★" : '<span class="off">★</span>';
+    $("winStars").innerHTML = starHtml;
+    $("copyMsg").textContent = "";
+    $("overlay").classList.add("on");
+    confetti();
+  }
+
+  function confetti(){
+    var overlay = $("overlay");
+    overlay.querySelectorAll(".confetti").forEach(function(el){ el.remove(); });
+    for (var i = 0; i < 70; i++){
+      var c = document.createElement("span");
+      c.className = "confetti";
+      c.style.left = Math.random() * 100 + "%";
+      c.style.background = COLORS[i % COLORS.length];
+      c.style.animationDuration = (1.8 + Math.random() * 1.8) + "s";
+      c.style.animationDelay = (Math.random() * 0.5) + "s";
+      overlay.appendChild(c);
+    }
+    setTimeout(function(){
+      overlay.querySelectorAll(".confetti").forEach(function(el){ el.remove(); });
+    }, 4500);
+  }
+
+  function switchTurn(reason){
+    state.turn = 1 - state.turn;
+    state.turnLeft = 45;
+    sndTurn();
+    setMsg(reason + " Tocca a " + playerName(state.turn) + ".");
+    renderStats();
+  }
+
+  function wordFound(word){
+    state.found[word] = true;
+    var pts = word.length * 10;
+    var placement = state.placements[word];
+    placement.cells.forEach(function(idx){
+      var cell = gridEl.children[idx];
+      cell.classList.remove("sel");
+      cell.classList.add("found");
+      cell.style.background = placement.color;
+    });
+    renderWords();
+    if (state.mode === "duel"){
+      sndFound();
+      state.playerScores[state.turn] += pts;
+      if (foundCount() === state.words.length){ renderStats(); finishGame(); return; }
+      switchTurn(playerName(state.turn) + " trova " + word + " (+" + pts + ")!");
+    } else {
+      state.score += pts;
+      sndFound();
+      if (foundCount() === state.words.length){ renderStats(); finishGame(); return; }
+      setMsg("Trovata: " + word + "  +" + pts + " punti", "good");
+      renderStats();
+    }
+  }
+
+  /* ---------------- selection ---------------- */
+  var selStart = null, selCells = [], selecting = false;
+
+  function cellFromEvent(e){
+    var rect = gridEl.getBoundingClientRect();
+    var x = e.clientX - rect.left, y = e.clientY - rect.top;
+    if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) return null;
+    var c = Math.floor(x / rect.width * state.size);
+    var r = Math.floor(y / rect.height * state.size);
+    return { r: r, c: c };
+  }
+  function lineCells(a, b){
+    var dr = b.r - a.r, dc = b.c - a.c;
+    if (dr === 0 && dc === 0) return [a.r * state.size + a.c];
+    var angle = Math.atan2(dr, dc);
+    var sector = Math.round(angle / (Math.PI / 4));
+    var dirs = [[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
+    var d = dirs[((sector % 8) + 8) % 8];
+    var len = Math.max(Math.abs(dr), Math.abs(dc));
+    var cells = [];
+    for (var k = 0; k <= len; k++){
+      var r = a.r + d[0] * k, c = a.c + d[1] * k;
+      if (r < 0 || r >= state.size || c < 0 || c >= state.size) break;
+      cells.push(r * state.size + c);
+    }
+    return cells;
+  }
+  function paintSelection(){
+    gridEl.querySelectorAll(".cell.sel").forEach(function(el){ el.classList.remove("sel"); });
+    selCells.forEach(function(idx){ gridEl.children[idx].classList.add("sel"); });
+  }
+  function clearSelection(){
+    selCells = [];
+    paintSelection();
+  }
+  function evaluateSelection(){
+    if (selCells.length < 3){ clearSelection(); return; }
+    var text = selCells.map(function(idx){ return state.grid[idx]; }).join("");
+    var reversed = text.split("").reverse().join("");
+    var match = null;
+    state.words.forEach(function(w){
+      if (!state.found[w] && (w === text || w === reversed)) match = w;
+    });
+    if (match){ clearSelection(); wordFound(match); return; }
+    var already = state.words.some(function(w){
+      return state.found[w] && (w === text || w === reversed);
+    });
+    state.errors++;
+    sndBad();
+    gridEl.classList.remove("shake");
+    void gridEl.offsetWidth;
+    gridEl.classList.add("shake");
+    setMsg(already ? "Quella parola l'hai già trovata." : "«" + text + "» non è nella lista. Riprova!", "bad");
+    clearSelection();
+  }
+
+  gridEl.addEventListener("pointerdown", function(e){
+    if (!state.playing || state.paused || state.finished) return;
+    var cell = cellFromEvent(e);
+    if (!cell) return;
+    e.preventDefault();
+    selecting = true;
+    selStart = cell;
+    selCells = [cell.r * state.size + cell.c];
+    paintSelection();
+    try{ gridEl.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  gridEl.addEventListener("pointermove", function(e){
+    if (!selecting || !selStart) return;
+    var cell = cellFromEvent(e);
+    if (!cell) return;
+    selCells = lineCells(selStart, cell);
+    paintSelection();
+  });
+  function endSelection(){
+    if (!selecting) return;
+    selecting = false;
+    selStart = null;
+    evaluateSelection();
+  }
+  gridEl.addEventListener("pointerup", endSelection);
+  gridEl.addEventListener("pointercancel", function(){ selecting = false; selStart = null; clearSelection(); });
+
+  /* ---------------- timer ---------------- */
+  var lastTick = Date.now();
+  setInterval(function(){
+    var now = Date.now();
+    var dt = (now - lastTick) / 1000;
+    lastTick = now;
+    if (!state.playing || state.paused || state.finished) return;
+    state.secondsFloat = (state.secondsFloat || 0) + dt;
+    var whole = Math.floor(state.secondsFloat);
+    if (whole !== state.seconds){ state.seconds = whole; }
+    if (state.mode === "duel"){
+      state.turnLeft -= dt;
+      if (state.turnLeft <= 0){
+        switchTurn("Tempo scaduto!");
+        return;
+      }
+    }
+    renderStats();
+  }, 250);
+
+  /* ---------------- controls ---------------- */
+  var themeChips = $("themeChips"), diffSeg = $("diffSeg");
+  THEME_NAMES.forEach(function(name){
+    var b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = name;
+    b.setAttribute("aria-pressed", name === state.theme ? "true" : "false");
+    b.addEventListener("click", function(){
+      state.theme = name;
+      themeChips.querySelectorAll(".chip").forEach(function(ch){
+        ch.setAttribute("aria-pressed", ch.textContent === name ? "true" : "false");
+      });
+      startGame();
+    });
+    themeChips.appendChild(b);
+  });
+  DIFFS.forEach(function(diff, i){
+    var b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = diff.label;
+    b.setAttribute("aria-pressed", i === state.diffIdx ? "true" : "false");
+    b.addEventListener("click", function(){
+      state.diffIdx = i;
+      diffSeg.querySelectorAll(".chip").forEach(function(ch, j){
+        ch.setAttribute("aria-pressed", j === i ? "true" : "false");
+      });
+      $("diffDesc").textContent = diff.desc;
+      startGame();
+    });
+    diffSeg.appendChild(b);
+  });
+  $("diffDesc").textContent = DIFFS[state.diffIdx].desc;
+
+  function setMode(mode){
+    state.mode = mode;
+    $("modeSolo").setAttribute("aria-pressed", mode === "solo" ? "true" : "false");
+    $("modeDaily").setAttribute("aria-pressed", mode === "daily" ? "true" : "false");
+    $("modeDuel").setAttribute("aria-pressed", mode === "duel" ? "true" : "false");
+    $("dailyBox").hidden = mode !== "daily";
+    $("duelBox").hidden = mode !== "duel";
+    $("setupBox").hidden = mode === "daily";
+    $("passBtn").hidden = mode !== "duel";
+    $("hintBtn").hidden = mode === "duel";
+    startGame();
+  }
+  $("modeSolo").addEventListener("click", function(){ setMode("solo"); });
+  $("modeDaily").addEventListener("click", function(){ setMode("daily"); });
+  $("modeDuel").addEventListener("click", function(){ setMode("duel"); });
+
+  $("newBtn").addEventListener("click", function(){
+    state.secondsFloat = 0;
+    startGame();
+  });
+  $("hintBtn").addEventListener("click", function(){
+    if (!state.playing || state.paused || state.finished) return;
+    var remaining = state.words.filter(function(w){ return !state.found[w]; });
+    if (!remaining.length) return;
+    var word = remaining[Math.floor(Math.random() * remaining.length)];
+    var firstIdx = state.placements[word].cells[0];
+    var cell = gridEl.children[firstIdx];
+    cell.classList.remove("hint");
+    void cell.offsetWidth;
+    cell.classList.add("hint");
+    state.hints++;
+    state.score = Math.max(0, state.score - 15);
+    setMsg("Aiuto: una parola inizia dalla lettera che lampeggia. (−15 punti)");
+    renderStats();
+  });
+  function setPaused(p){
+    if (!state.playing || state.finished) return;
+    state.paused = p;
+    $("pausedVeil").classList.toggle("on", p);
+  }
+  $("pauseBtn").addEventListener("click", function(){ setPaused(true); });
+  $("resumeBtn").addEventListener("click", function(){ setPaused(false); });
+  $("passBtn").addEventListener("click", function(){
+    if (state.mode !== "duel" || !state.playing || state.paused || state.finished) return;
+    switchTurn(playerName(state.turn) + " passa.");
+  });
+  $("soundBtn").addEventListener("click", function(){
+    state.sound = !state.sound;
+    $("soundBtn").setAttribute("aria-pressed", state.sound ? "true" : "false");
+    $("soundLabel").textContent = state.sound ? "Suoni sì" : "Suoni no";
+    $("soundWaves").style.opacity = state.sound ? "1" : "0.25";
+    if (state.sound) beep(660, .12, 0);
+  });
+  $("name0").addEventListener("input", renderStats);
+  $("name1").addEventListener("input", renderStats);
+
+  /* ---------------- win overlay buttons ---------------- */
+  $("againBtn").addEventListener("click", function(){
+    state.secondsFloat = 0;
+    startGame();
+  });
+  $("nextBtn").addEventListener("click", function(){
+    state.secondsFloat = 0;
+    if (state.mode === "daily"){ setMode("solo"); return; }
+    if (state.mode === "solo" && state.diffIdx < DIFFS.length - 1){
+      state.diffIdx++;
+      diffSeg.querySelectorAll(".chip").forEach(function(ch, j){
+        ch.setAttribute("aria-pressed", j === state.diffIdx ? "true" : "false");
+      });
+      $("diffDesc").textContent = DIFFS[state.diffIdx].desc;
+    }
+    startGame();
+  });
+  $("copyBtn").addEventListener("click", function(){
+    var stars = starsFor();
+    var starText = "";
+    for (var i = 0; i < 3; i++) starText += i < stars ? "★" : "☆";
+    var text;
+    if (state.mode === "duel"){
+      text = "Parole intrecciate — Duello: " + playerName(0) + " " + state.playerScores[0] +
+        " · " + playerName(1) + " " + state.playerScores[1] +
+        " (" + fmtTime(state.seconds) + ") " + starText;
+    } else if (state.mode === "daily"){
+      text = "Parole intrecciate — Sfida del giorno " + state.dailyLabel +
+        ": " + state.score + " punti in " + fmtTime(state.seconds) + " " + starText +
+        ". Riesci a fare meglio?";
+    } else {
+      text = "Parole intrecciate (" + state.theme + ", " + DIFFS[state.diffIdx].label +
+        "): " + state.score + " punti in " + fmtTime(state.seconds) + " " + starText;
+    }
+    function done(){ $("copyMsg").textContent = "Risultato copiato: incollalo dove vuoi per sfidare gli amici."; }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ $("copyMsg").textContent = text; }
+      ta.remove();
+    }
+  });
+  $("overlay").addEventListener("click", function(e){
+    if (e.target === $("overlay")) $("overlay").classList.remove("on");
+  });
+
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden && state.playing && !state.finished) setPaused(true);
+  });
+
+  startGame();
+})();
+</script>
+</body>
+</html>
