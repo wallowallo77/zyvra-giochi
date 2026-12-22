@@ -127,6 +127,17 @@
         touch-action: manipulation;
         user-select: none; -webkit-user-select: none;
       }
+      .stage:focus { outline: 3px solid var(--blue); outline-offset: 2px; }
+      .focus-hint {
+        position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+        z-index: 9; max-width: 92%; text-align: center;
+        font-family: "Baloo 2", sans-serif; font-weight: 800;
+        font-size: clamp(.85rem, 2.2vw, 1rem); color: #fff;
+        background: rgba(180, 40, 30, .88); border: 1px solid rgba(255,255,255,.5);
+        padding: .4rem 1rem; border-radius: 999px; cursor: pointer;
+        box-shadow: 0 6px 16px rgba(10,20,60,.35);
+      }
+      .focus-hint[hidden] { display: none; }
       .stage.shake { animation: shake .3s ease; }
       @keyframes shake {
         0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); }
@@ -400,7 +411,7 @@
       <span class="hint">Il colore della goccia ti dice in quale fila cercare la lettera!</span>
     </nav>
 
-    <main class="stage" id="stage">
+    <main class="stage" id="stage" tabindex="-1" aria-label="Area di gioco: clicca qui per attivare la tastiera">
       <svg class="moon" viewBox="0 0 64 64" aria-hidden="true">
         <path d="M44 6a26 26 0 1 0 14 34A30 30 0 0 1 44 6z" fill="#ffe082"/>
         <circle cx="30" cy="26" r="3" fill="#f4c95d" opacity=".7"/>
@@ -414,6 +425,7 @@
       </svg>
 
       <div class="feedback" id="feedback" aria-live="polite">Premi la lettera che cade!</div>
+      <div class="focus-hint" id="focusHint" hidden>Clicca qui per attivare la tastiera</div>
       <div id="lettersLayer"></div>
 
       <svg class="ground" viewBox="0 0 1200 92" preserveAspectRatio="none" aria-hidden="true">
@@ -526,7 +538,7 @@
 
     <section class="keyboard-zone">
       <div class="keyboard" id="keyboard" aria-label="Tastiera sullo schermo"></div>
-      <p class="kb-note">Le dita di partenza stanno su <span class="keycap">F</span> e <span class="keycap">J</span> — cerca le due piccole linee in rilievo! Puoi anche toccare i tasti sullo schermo.</p>
+      <p class="kb-note">Usa la tastiera vera del computer: il gioco riconosce la <b>posizione</b> del tasto, quindi funziona anche se la lingua della tastiera è impostata su arabo o un'altra lingua. Se la tastiera non risponde, clicca una volta sul cielo del gioco per attivarla. Le dita di partenza stanno su <span class="keycap">F</span> e <span class="keycap">J</span> — cerca le due piccole linee in rilievo! Puoi anche toccare i tasti sullo schermo.</p>
     </section>
 
     <script>
@@ -555,6 +567,7 @@
         var ENCOURAGE = ["Oh no! La prossima è tua!", "Non mollare!", "Guarda il colore della goccia!", "Quasi! Riprova!"];
 
         var stage = document.getElementById("stage");
+        var focusHint = document.getElementById("focusHint");
         var layer = document.getElementById("lettersLayer");
         var feedback = document.getElementById("feedback");
         var overlay = document.getElementById("overlay");
@@ -676,6 +689,7 @@
           }
           document.getElementById("hearts").innerHTML = h;
           lvlBtnEls.forEach(function (b, idx) { b.setAttribute("aria-pressed", idx === levelIdx ? "true" : "false"); });
+          if (typeof updateFocusHint === "function") updateFocusHint();
         }
         function setFeedback(text) {
           feedback.textContent = text;
@@ -794,6 +808,31 @@
           document.getElementById("retryBtn").addEventListener("click", function () { this.blur(); startLevel(levelIdx); });
         }
 
+        /* ---------- keyboard focus (gioco dentro una pagina / iframe) ---------- */
+        // Senza focus sul documento del gioco, i tasti fisici arrivano alla
+        // pagina che lo ospita e non al gioco: per questo sembrava che
+        // funzionasse solo il mouse. Ogni clic e ogni avvio riprendono il focus.
+        function updateFocusHint() {
+          if (!focusHint) return;
+          var active = true;
+          try { active = document.hasFocus(); } catch (e) { active = true; }
+          focusHint.hidden = !(state === "playing" && !active);
+        }
+        function grabFocus() {
+          try { window.focus(); } catch (e) {}
+          try { stage.focus({ preventScroll: true }); } catch (e) { try { stage.focus(); } catch (err) {} }
+          updateFocusHint();
+        }
+        if (focusHint) focusHint.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); grabFocus(); });
+        stage.addEventListener("pointerdown", function () { grabFocus(); });
+        document.addEventListener("pointerdown", function () {
+          // Dopo un clic su un pulsante il focus va restituito all'area di
+          // gioco, altrimenti la pressione successiva dei tasti si perde.
+          setTimeout(function () { if (state === "playing") grabFocus(); }, 0);
+        });
+        window.addEventListener("focus", updateFocusHint);
+        window.addEventListener("blur", function () { setTimeout(updateFocusHint, 60); });
+
         /* ---------- game flow ---------- */
         function clearDrops() {
           drops.forEach(function (d) { d.el.remove(); });
@@ -813,6 +852,7 @@
           hideCard();
           setFeedback("Premi la lettera che cade!");
           renderHUD();
+          grabFocus();
         }
         function pause() {
           if (state !== "playing") return;
@@ -824,6 +864,7 @@
           ensureAudio();
           state = "playing";
           hideCard();
+          grabFocus();
         }
         function finishLevel() {
           state = "complete";
@@ -1021,19 +1062,51 @@
         requestAnimationFrame(frame);
 
         /* ---------- input ---------- */
-        window.addEventListener("keydown", function (ev) {
-          if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+        // La lettera si ricava dalla POSIZIONE fisica del tasto (ev.code,
+        // es. "KeyA"), non dal carattere prodotto dal sistema (ev.key).
+        // Con la lingua di tastiera in arabo, premendo il tasto dove sta la Q
+        // ev.key vale "ض" e la vecchia lettura scartava ogni tasto: la
+        // tastiera sembrava morta e funzionava solo il mouse. ev.code invece
+        // indica sempre la stessa posizione QWERTY, con qualsiasi lingua.
+        // La mappa araba resta come riserva per i browser senza ev.code.
+        var ARABIC_TO_QWERTY = {
+          "ض": "Q", "ص": "W", "ث": "E", "ق": "R", "ف": "T", "غ": "Y", "ع": "U", "ه": "I", "خ": "O", "ح": "P",
+          "ش": "A", "س": "S", "ي": "D", "ب": "F", "ل": "G", "ا": "H", "ت": "J", "ن": "K", "م": "L",
+          "ئ": "Z", "ء": "X", "ؤ": "C", "ر": "V", "ى": "N", "ة": "M"
+        };
+        function letterFromEvent(ev) {
+          if (ev.code && /^Key[A-Z]$/.test(ev.code)) return ev.code.slice(3);
           var k = ev.key;
-          if (k === " " || k === "ArrowDown" || k === "ArrowUp") ev.preventDefault();
+          if (!k) return null;
+          if (/^[a-zA-Z]$/.test(k)) return k.toUpperCase();
+          if (ARABIC_TO_QWERTY[k]) return ARABIC_TO_QWERTY[k];
+          return null;
+        }
+        function onKeyDown(ev) {
+          if (ev.__pioggiaHandled) return;
+          ev.__pioggiaHandled = true;
+          if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+          var k = ev.key || "";
+          if (k === " " || k === "ArrowDown" || k === "ArrowUp" || ev.code === "Space") ev.preventDefault();
           if (ev.repeat) return;
-          if (k === "Escape" || k.toLowerCase() === "p") {
-            if (state === "playing") pause();
-            else if (state === "paused") resume();
+          var letter = letterFromEvent(ev);
+          var isEscape = ev.code === "Escape" || k === "Escape";
+          // Nota: la P NON mette in pausa durante il gioco, perché è una
+          // lettera che cade (fila alta): intercettarla rendeva impossibile
+          // prenderla con la tastiera. Pausa solo con Esc o con il pulsante;
+          // in pausa, P (oltre a Esc) serve per riprendere.
+          if (isEscape && (state === "playing" || state === "paused")) {
+            if (state === "playing") pause(); else resume();
             return;
           }
-          if (k === "Enter" && state === "menu") { ensureAudio(); startLevel(levelIdx); return; }
-          if (/^[a-zA-Z]$/.test(k)) pressLetter(k.toUpperCase());
-        });
+          if (letter === "P" && state === "paused") { resume(); return; }
+          if ((k === "Enter" || ev.code === "Enter" || ev.code === "NumpadEnter") && state === "menu") { ensureAudio(); startLevel(levelIdx); return; }
+          if (letter) pressLetter(letter);
+        }
+        // Ascolta sia sul documento (fase di capture, prima dei pulsanti che
+        // hanno il focus) sia sulla finestra: il flag evita la doppia lettura.
+        document.addEventListener("keydown", onKeyDown, true);
+        window.addEventListener("keydown", onKeyDown);
         document.addEventListener("visibilitychange", function () {
           if (document.hidden && state === "playing") pause();
         });

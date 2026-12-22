@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Quiz del sapere</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #eef1ff;
+        --bg-soft: #ffffff;
+        --ink: #232946;
+        --ink-soft: #5a6080;
+        --card: #ffffff;
+        --line: #232946;
+        --accent: #6c4ce0;
+        --accent-ink: #ffffff;
+        --good: #1faa59;
+        --good-bg: #d9f7e5;
+        --bad: #e23e57;
+        --bad-bg: #ffe0e6;
+        --gold: #ffb703;
+        --shadow: 0 6px 0 rgba(35, 41, 70, 0.9);
+        --timer-track: #dfe3f5;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171a2e;
+          --bg-soft: #232742;
+          --ink: #f2f3ff;
+          --ink-soft: #b9bedd;
+          --card: #232742;
+          --line: #0c0e1d;
+          --accent: #8f76f2;
+          --good-bg: #14402a;
+          --bad-bg: #4d1622;
+          --shadow: 0 6px 0 rgba(0, 0, 0, 0.55);
+          --timer-track: #343a5e;
+          color-scheme: dark;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Nunito", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        min-height: 100vh;
+      }
+      h1, h2, h3, .fredoka { font-family: "Fredoka", "Nunito", sans-serif; }
+
+      .wrap {
+        max-width: 660px;
+        margin: 0 auto;
+        padding: 20px 16px 8px;
+      }
+
+      /* ---------- Header / hero ---------- */
+      .hero { text-align: center; padding: 10px 0 4px; }
+      .hero .mascot { font-size: 3.4rem; line-height: 1; }
+      .hero h1 {
+        margin: 6px 0 4px;
+        font-size: clamp(2.1rem, 8vw, 3rem);
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+      .hero h1 .c1 { color: #e23e57; }
+      .hero h1 .c2 { color: #f08c00; }
+      .hero h1 .c3 { color: #1faa59; }
+      .hero h1 .c4 { color: #1971c2; }
+      .hero p { margin: 0; color: var(--ink-soft); font-weight: 700; font-size: 1.02rem; }
+
+      /* ---------- Cards & buttons ---------- */
+      .card {
+        background: var(--card);
+        border: 3px solid var(--line);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        padding: 20px;
+        margin-top: 20px;
+      }
+      .card h2 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 600; }
+      .card .hint { margin: 0 0 14px; color: var(--ink-soft); font-weight: 600; font-size: 0.95rem; }
+
+      .btn {
+        font-family: "Fredoka", sans-serif;
+        font-weight: 600;
+        font-size: 1.08rem;
+        border: 3px solid var(--line);
+        border-radius: 16px;
+        padding: 12px 18px;
+        min-height: 52px;
+        cursor: pointer;
+        background: var(--bg-soft);
+        color: var(--ink);
+        box-shadow: 0 4px 0 rgba(35, 41, 70, 0.9);
+        transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+        width: 100%;
+        text-align: center;
+      }
+      .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(35, 41, 70, 0.9); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .btn.gold { background: var(--gold); color: #232946; }
+      .btn:disabled { opacity: 0.55; cursor: default; }
+
+      .mode-list { display: grid; gap: 12px; }
+      .mode-btn {
+        display: flex; align-items: center; gap: 14px;
+        text-align: left; padding: 14px 16px;
+      }
+      .mode-btn .emoji { font-size: 1.9rem; flex: none; }
+      .mode-btn .t { display: block; font-size: 1.12rem; }
+      .mode-btn .d { display: block; font-family: "Nunito", sans-serif; font-weight: 700; font-size: 0.88rem; color: var(--ink-soft); margin-top: 2px; }
+      .mode-btn.primary .d { color: rgba(255,255,255,0.85); }
+      .mode-btn.gold .d { color: rgba(35,41,70,0.7); }
+
+      /* Category chips */
+      .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+      .chip {
+        font-family: "Fredoka", sans-serif;
+        font-weight: 600;
+        font-size: 1rem;
+        border: 3px solid var(--line);
+        border-radius: 999px;
+        padding: 9px 16px;
+        min-height: 48px;
+        cursor: pointer;
+        background: var(--bg-soft);
+        color: var(--ink);
+        box-shadow: 0 3px 0 rgba(35, 41, 70, 0.9);
+        transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease, color 0.15s ease;
+      }
+      .chip:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(35, 41, 70, 0.9); }
+      .chip[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+      /* ---------- Game screen ---------- */
+      .hud {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .hud .cell {
+        background: var(--card);
+        border: 3px solid var(--line);
+        border-radius: 14px;
+        padding: 7px 4px 6px;
+        text-align: center;
+        box-shadow: 0 3px 0 rgba(35, 41, 70, 0.9);
+      }
+      .hud .lab { display: block; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+      .hud .val { display: block; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.12rem; margin-top: 1px; }
+      .hud .val.streak.hot { color: #f08c00; }
+
+      .duel-hud {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px;
+      }
+      .duel-hud .player {
+        border: 3px solid var(--line);
+        border-radius: 16px;
+        padding: 10px 12px;
+        background: var(--card);
+        box-shadow: 0 3px 0 rgba(35, 41, 70, 0.9);
+        text-align: center;
+        opacity: 0.55;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .duel-hud .player.turn { opacity: 1; transform: scale(1.03); }
+      .duel-hud .player.p1.turn { background: #dbeafe; }
+      .duel-hud .player.p2.turn { background: #ffe3ec; }
+      @media (prefers-color-scheme: dark) {
+        .duel-hud .player.p1.turn { background: #1d3355; }
+        .duel-hud .player.p2.turn { background: #4d1f33; }
+      }
+      .duel-hud .name { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1rem; }
+      .duel-hud .score { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1.5rem; }
+      .turn-banner {
+        text-align: center; font-family: "Fredoka", sans-serif; font-weight: 600;
+        font-size: 1.15rem; margin: 14px 0 0;
+      }
+
+      .timer-row { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+      .timer-num {
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1.3rem;
+        min-width: 2.4ch; text-align: center;
+      }
+      .timer-num.low { color: var(--bad); }
+      .timer-track {
+        flex: 1; height: 18px; border-radius: 999px;
+        background: var(--timer-track);
+        border: 3px solid var(--line);
+        overflow: hidden;
+      }
+      .timer-fill {
+        height: 100%; width: 100%;
+        background: #1faa59;
+        border-radius: 999px;
+        transform-origin: left center;
+      }
+      .timer-fill.mid { background: var(--gold); }
+      .timer-fill.low { background: var(--bad); }
+
+      .qcard { margin-top: 14px; }
+      .qmeta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+      .badge {
+        font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 0.92rem;
+        border: 2.5px solid var(--line); border-radius: 999px; padding: 4px 12px; color: #232946;
+      }
+      .badge.diff { background: #fff3bf; }
+      @media (prefers-color-scheme: dark) { .badge.diff { background: #4d3d05; color: #ffe58a; } }
+      .qtext { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: clamp(1.25rem, 4.6vw, 1.55rem); line-height: 1.3; margin: 4px 0 16px; }
+
+      .answers { display: grid; gap: 11px; }
+      @media (min-width: 560px) { .answers { grid-template-columns: 1fr 1fr; } }
+      .ans {
+        display: flex; align-items: center; gap: 12px;
+        font-family: "Nunito", sans-serif; font-weight: 800; font-size: 1.03rem;
+        text-align: left; width: 100%;
+        border: 3px solid var(--line); border-radius: 16px;
+        background: var(--bg-soft); color: var(--ink);
+        padding: 12px 14px; min-height: 56px; cursor: pointer;
+        box-shadow: 0 4px 0 rgba(35, 41, 70, 0.9);
+        transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+      }
+      .ans:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(35, 41, 70, 0.9); }
+      .ans .letter {
+        flex: none; width: 34px; height: 34px; border-radius: 50%;
+        border: 2.5px solid var(--line);
+        display: grid; place-items: center;
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1rem;
+        background: var(--bg);
+      }
+      .ans.correct { background: var(--good-bg); border-color: var(--good); box-shadow: 0 4px 0 var(--good); }
+      .ans.correct .letter { background: var(--good); color: #fff; border-color: var(--good); }
+      .ans.wrong { background: var(--bad-bg); border-color: var(--bad); box-shadow: 0 4px 0 var(--bad); }
+      .ans.wrong .letter { background: var(--bad); color: #fff; border-color: var(--bad); }
+      .ans.dim { opacity: 0.5; }
+      .ans:disabled { cursor: default; }
+
+      .feedback {
+        min-height: 1.6em; text-align: center;
+        font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.2rem;
+        margin: 16px 0 0;
+      }
+      .feedback.good { color: var(--good); }
+      .feedback.bad { color: var(--bad); }
+
+      /* ---------- End screen ---------- */
+      .end { text-align: center; }
+      .end .trophy { font-size: 3.6rem; line-height: 1.1; }
+      .end h2 { font-size: 1.8rem; margin: 6px 0 2px; }
+      .stars { font-size: 2.6rem; letter-spacing: 0.12em; margin: 8px 0 2px; }
+      .stars .off { filter: grayscale(1); opacity: 0.3; }
+      .final-score { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 2.6rem; margin: 4px 0; }
+      .end .sub { color: var(--ink-soft); font-weight: 700; margin: 0 0 6px; }
+      .end-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 4px; }
+      .end-stats .cell {
+        border: 3px solid var(--line); border-radius: 14px; padding: 10px 6px;
+        background: var(--bg); box-shadow: 0 3px 0 rgba(35, 41, 70, 0.9);
+      }
+      .end-stats .lab { display: block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+      .end-stats .val { display: block; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.3rem; margin-top: 2px; }
+      .duel-result { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 4px; }
+      .duel-result .cell {
+        border: 3px solid var(--line); border-radius: 14px; padding: 12px 6px;
+        background: var(--bg); box-shadow: 0 3px 0 rgba(35, 41, 70, 0.9);
+      }
+      .duel-result .cell.win { background: var(--gold); color: #232946; }
+      .duel-result .name { font-family: "Fredoka", sans-serif; font-weight: 600; }
+      .duel-result .score { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1.8rem; }
+      .end-actions { display: grid; gap: 11px; margin-top: 18px; }
+      @media (min-width: 560px) { .end-actions { grid-template-columns: 1fr 1fr; } .end-actions .wide { grid-column: 1 / -1; } }
+
+      footer {
+        text-align: center;
+        color: var(--ink-soft);
+        font-weight: 700;
+        font-size: 0.92rem;
+        padding: 26px 16px 18px;
+      }
+
+      .hidden { display: none !important; }
+
+      @keyframes pop {
+        0% { transform: scale(0.6); opacity: 0; }
+        70% { transform: scale(1.08); }
+        100% { transform: scale(1); opacity: 1; }
+      }
+      .pop { animation: pop 0.45s ease both; }
+      @media (prefers-reduced-motion: reduce) {
+        .pop { animation: none; }
+        .btn, .chip, .ans, .duel-hud .player { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ================= MENU ================= -->
+      <section id="screen-menu">
+        <div class="hero">
+          <div class="mascot" aria-hidden="true">🧠</div>
+          <h1>Quiz <span class="c1">del</span> <span class="c2">sa</span><span class="c3">pe</span><span class="c4">re</span></h1>
+          <p>Metti alla prova la tua testa: scienza, storia, geografia, sport e arte!</p>
+        </div>
+
+        <div class="card">
+          <h2>Scegli la categoria</h2>
+          <p class="hint">Vale per la Partita classica. Sfida del giorno e Duello sono sempre misti.</p>
+          <div class="chips" id="cat-chips" role="group" aria-label="Categoria"></div>
+        </div>
+
+        <div class="card">
+          <h2>Come vuoi giocare?</h2>
+          <p class="hint">Hai 20 secondi per ogni domanda: più rispondi in fretta, più punti fai!</p>
+          <div class="mode-list">
+            <button class="btn mode-btn primary" id="btn-classica" type="button">
+              <span class="emoji" aria-hidden="true">🎯</span>
+              <span><span class="t">Partita classica</span>
+              <span class="d">10 domande, difficoltà crescente e serie di fuoco</span></span>
+            </button>
+            <button class="btn mode-btn gold" id="btn-sfida" type="button">
+              <span class="emoji" aria-hidden="true">📅</span>
+              <span><span class="t">Sfida del giorno</span>
+              <span class="d" id="sfida-desc">Le stesse 10 domande per tutti, oggi</span></span>
+            </button>
+            <button class="btn mode-btn" id="btn-duello" type="button">
+              <span class="emoji" aria-hidden="true">⚔️</span>
+              <span><span class="t">Duello 2 giocatori</span>
+              <span class="d">A turno sullo stesso schermo: 5 domande a testa</span></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= GAME ================= -->
+      <section id="screen-game" class="hidden">
+        <div class="hud" id="hud-single">
+          <div class="cell"><span class="lab">Domanda</span><span class="val" id="hud-q">1/10</span></div>
+          <div class="cell"><span class="lab">Livello</span><span class="val" id="hud-diff">1</span></div>
+          <div class="cell"><span class="lab">Punti</span><span class="val" id="hud-score">0</span></div>
+          <div class="cell"><span class="lab">Serie</span><span class="val streak" id="hud-streak">🔥 0</span></div>
+        </div>
+
+        <div id="hud-duel" class="hidden">
+          <div class="duel-hud">
+            <div class="player p1" id="duel-p1">
+              <div class="name">🔵 Giocatore 1</div>
+              <div class="score" id="duel-score-1">0</div>
+            </div>
+            <div class="player p2" id="duel-p2">
+              <div class="name">🔴 Giocatore 2</div>
+              <div class="score" id="duel-score-2">0</div>
+            </div>
+          </div>
+          <p class="turn-banner" id="turn-banner"></p>
+          <div class="hud" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="cell"><span class="lab">Domanda</span><span class="val" id="hud-q-duel">1/10</span></div>
+            <div class="cell"><span class="lab">Livello</span><span class="val" id="hud-diff-duel">1</span></div>
+            <div class="cell"><span class="lab">Serie</span><span class="val streak" id="hud-streak-duel">🔥 0</span></div>
+          </div>
+        </div>
+
+        <div class="timer-row">
+          <span aria-hidden="true" style="font-size:1.3rem;">⏱️</span>
+          <div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>
+          <div class="timer-num" id="timer-num">20</div>
+        </div>
+
+        <div class="card qcard">
+          <div class="qmeta">
+            <span class="badge" id="q-cat">Scienza</span>
+            <span class="badge diff" id="q-diff">Livello 1</span>
+          </div>
+          <p class="qtext" id="q-text"></p>
+          <div class="answers" id="answers"></div>
+          <p class="feedback" id="feedback" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- ================= END ================= -->
+      <section id="screen-end" class="hidden">
+        <div class="card end">
+          <div class="trophy" id="end-emoji" aria-hidden="true">🏆</div>
+          <h2 id="end-title">Partita finita!</h2>
+          <div class="stars" id="end-stars" aria-label="Stelle ottenute"></div>
+          <div id="end-single">
+            <div class="final-score"><span id="end-score">0</span> punti</div>
+            <p class="sub" id="end-mode-line"></p>
+            <div class="end-stats">
+              <div class="cell"><span class="lab">Risposte giuste</span><span class="val" id="end-correct">0/10</span></div>
+              <div class="cell"><span class="lab">Miglior serie</span><span class="val" id="end-streak">🔥 0</span></div>
+            </div>
+          </div>
+          <div id="end-duel" class="hidden">
+            <div class="duel-result">
+              <div class="cell" id="duel-end-1"><div class="name">🔵 Giocatore 1</div><div class="score" id="duel-end-score-1">0</div></div>
+              <div class="cell" id="duel-end-2"><div class="name">🔴 Giocatore 2</div><div class="score" id="duel-end-score-2">0</div></div>
+            </div>
+            <p class="sub" id="end-duel-line"></p>
+          </div>
+          <div class="end-actions">
+            <button class="btn primary" id="btn-again" type="button">🔁 Gioca ancora</button>
+            <button class="btn" id="btn-menu" type="button">🏠 Menu</button>
+            <button class="btn gold wide" id="btn-copy" type="button">📋 Copia il risultato</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <footer>Un gioco di Zyvra World · Giochi per tutti</footer>
+
+    <script>
+      "use strict";
+
+      /* ================= BANCA DOMANDE =================
+         c = categoria, d = difficoltà (1-3), q = domanda,
+         a = 4 risposte, r = indice della risposta giusta */
+      var CATEGORIE = {
+        scienza:   { nome: "Scienza",   emoji: "🔬", colore: "#b2f2bb" },
+        storia:    { nome: "Storia",    emoji: "🏛️", colore: "#ffec99" },
+        geografia: { nome: "Geografia", emoji: "🌍", colore: "#a5d8ff" },
+        sport:     { nome: "Sport",     emoji: "⚽", colore: "#ffc9c9" },
+        arte:      { nome: "Arte",      emoji: "🎨", colore: "#e5dbff" }
+      };
+
+      var DOMANDE = [
+        /* ---------- SCIENZA ---------- */
+        { c: "scienza", d: 1, q: "Qual è il pianeta più vicino al Sole?", a: ["Mercurio", "Venere", "Terra", "Marte"], r: 0 },
+        { c: "scienza", d: 1, q: "Quanti lati ha un esagono?", a: ["Cinque", "Sei", "Sette", "Otto"], r: 1 },
+        { c: "scienza", d: 1, q: "Qual è la formula chimica dell'acqua?", a: ["CO₂", "O₂", "H₂O", "NaCl"], r: 2 },
+        { c: "scienza", d: 1, q: "Quale gas è indispensabile per la respirazione umana?", a: ["Elio", "Idrogeno", "Neon", "Ossigeno"], r: 3 },
+        { c: "scienza", d: 2, q: "Quale forza ci tiene ancorati alla Terra?", a: ["Il magnetismo", "La gravità", "L'attrito", "L'inerzia"], r: 1 },
+        { c: "scienza", d: 2, q: "Quale organo pompa il sangue in tutto il corpo?", a: ["Il fegato", "Il polmone", "Il cuore", "Il rene"], r: 2 },
+        { c: "scienza", d: 2, q: "A quanto viaggia circa la luce nel vuoto?", a: ["300 km al secondo", "3.000 km al secondo", "30.000 km al secondo", "300.000 km al secondo"], r: 3 },
+        { c: "scienza", d: 3, q: "Qual è l'elemento chimico più abbondante nell'universo?", a: ["L'idrogeno", "L'elio", "L'ossigeno", "Il carbonio"], r: 0 },
+        { c: "scienza", d: 3, q: "Quale particella è soprannominata «particella di Dio»?", a: ["Il neutrino", "Il fotone", "Il bosone di Higgs", "Il quark"], r: 2 },
+        { c: "scienza", d: 3, q: "Quante ossa ha il corpo di un adulto?", a: ["186", "206", "226", "250"], r: 1 },
+
+        /* ---------- STORIA ---------- */
+        { c: "storia", d: 1, q: "In quale città si trova il Colosseo?", a: ["Atene", "Parigi", "Roma", "Madrid"], r: 2 },
+        { c: "storia", d: 1, q: "In che anno è iniziata la Seconda guerra mondiale?", a: ["1914", "1939", "1945", "1936"], r: 1 },
+        { c: "storia", d: 1, q: "Quale antica civiltà ha costruito le piramidi di Giza?", a: ["I Romani", "I Greci", "I Maya", "Gli Egizi"], r: 3 },
+        { c: "storia", d: 1, q: "In che anno è finita la Seconda guerra mondiale?", a: ["1943", "1939", "1945", "1950"], r: 2 },
+        { c: "storia", d: 2, q: "In che anno l'uomo è sbarcato sulla Luna per la prima volta?", a: ["1959", "1969", "1975", "1981"], r: 1 },
+        { c: "storia", d: 2, q: "Chi era Giulio Cesare?", a: ["Un faraone egizio", "Un filosofo greco", "Un generale e politico romano", "Un re longobardo"], r: 2 },
+        { c: "storia", d: 2, q: "In che anno è caduto il Muro di Berlino?", a: ["1979", "1985", "1989", "1991"], r: 2 },
+        { c: "storia", d: 3, q: "Quale trattato pose fine alla Prima guerra mondiale?", a: ["Il Trattato di Utrecht", "Il Trattato di Versailles", "Il Congresso di Vienna", "Il Trattato di Tordesillas"], r: 1 },
+        { c: "storia", d: 3, q: "Chi fu il primo imperatore di Roma?", a: ["Nerone", "Traiano", "Costantino", "Augusto"], r: 3 },
+        { c: "storia", d: 3, q: "In che anno iniziò la Rivoluzione francese?", a: ["1689", "1789", "1848", "1799"], r: 1 },
+
+        /* ---------- GEOGRAFIA ---------- */
+        { c: "geografia", d: 1, q: "Qual è la capitale della Francia?", a: ["Londra", "Berlino", "Parigi", "Roma"], r: 2 },
+        { c: "geografia", d: 1, q: "Qual è il fiume più lungo d'Italia?", a: ["Il Tevere", "L'Adige", "L'Arno", "Il Po"], r: 3 },
+        { c: "geografia", d: 1, q: "Qual è l'oceano più grande del mondo?", a: ["L'Oceano Pacifico", "L'Oceano Atlantico", "L'Oceano Indiano", "L'Oceano Artico"], r: 0 },
+        { c: "geografia", d: 1, q: "Qual è la capitale della Spagna?", a: ["Barcellona", "Madrid", "Siviglia", "Valencia"], r: 1 },
+        { c: "geografia", d: 2, q: "In quale continente si trova il deserto del Sahara?", a: ["Asia", "Australia", "Africa", "America del Sud"], r: 2 },
+        { c: "geografia", d: 2, q: "Qual è la capitale del Giappone?", a: ["Pechino", "Seul", "Bangkok", "Tokyo"], r: 3 },
+        { c: "geografia", d: 2, q: "Qual è la montagna più alta del mondo?", a: ["Il K2", "L'Everest", "Il Monte Bianco", "Il Kilimangiaro"], r: 1 },
+        { c: "geografia", d: 3, q: "Qual è lo Stato più piccolo del mondo?", a: ["Monaco", "San Marino", "La Città del Vaticano", "Il Liechtenstein"], r: 2 },
+        { c: "geografia", d: 3, q: "In quale mare sfocia il Danubio?", a: ["Nel Mar Mediterraneo", "Nel Mar Baltico", "Nel Mar Caspio", "Nel Mar Nero"], r: 3 },
+        { c: "geografia", d: 3, q: "Quale di questi Paesi ha più abitanti?", a: ["Il Brasile", "L'Indonesia", "Il Pakistan", "La Nigeria"], r: 1 },
+
+        /* ---------- SPORT ---------- */
+        { c: "sport", d: 1, q: "Quanti giocatori di una squadra di calcio stanno in campo?", a: ["Nove", "Dieci", "Undici", "Dodici"], r: 2 },
+        { c: "sport", d: 1, q: "Ogni quanti anni si svolgono i Giochi Olimpici estivi?", a: ["Ogni 2 anni", "Ogni 3 anni", "Ogni 4 anni", "Ogni 5 anni"], r: 2 },
+        { c: "sport", d: 1, q: "In quale sport si segna facendo canestro?", a: ["Pallavolo", "Pallacanestro", "Rugby", "Hockey su ghiaccio"], r: 1 },
+        { c: "sport", d: 1, q: "In quale sport si corre la gara dei 100 metri?", a: ["Nel nuoto", "Nel ciclismo", "Nello sci", "Nell'atletica leggera"], r: 3 },
+        { c: "sport", d: 2, q: "Quanti anelli ci sono nel simbolo delle Olimpiadi?", a: ["Quattro", "Cinque", "Sei", "Sette"], r: 1 },
+        { c: "sport", d: 2, q: "In quale città si svolsero le prime Olimpiadi moderne, nel 1896?", a: ["Roma", "Londra", "Atene", "Parigi"], r: 2 },
+        { c: "sport", d: 2, q: "Quanto dura una partita di calcio regolamentare?", a: ["80 minuti", "90 minuti", "100 minuti", "120 minuti"], r: 1 },
+        { c: "sport", d: 3, q: "Quale nazionale ha vinto più Mondiali di calcio?", a: ["La Germania", "L'Italia", "L'Argentina", "Il Brasile"], r: 3 },
+        { c: "sport", d: 3, q: "In quale sport un punto vinto al primo servizio si chiama «ace»?", a: ["Nel tennis", "Nel golf", "Nel baseball", "Nella scherma"], r: 0 },
+        { c: "sport", d: 3, q: "Quanti chilometri misura circa una maratona?", a: ["26 km", "32 km", "42 km", "50 km"], r: 2 },
+
+        /* ---------- ARTE ---------- */
+        { c: "arte", d: 1, q: "Chi ha dipinto la Gioconda?", a: ["Michelangelo", "Leonardo da Vinci", "Raffaello", "Caravaggio"], r: 1 },
+        { c: "arte", d: 1, q: "Che colore si ottiene mescolando blu e giallo?", a: ["Viola", "Arancione", "Verde", "Marrone"], r: 2 },
+        { c: "arte", d: 1, q: "Quale strumento musicale ha 88 tasti?", a: ["La chitarra", "Il violino", "La tromba", "Il pianoforte"], r: 3 },
+        { c: "arte", d: 1, q: "Quali sono i tre colori primari nella pittura?", a: ["Rosso, blu e giallo", "Verde, viola e arancione", "Nero, bianco e grigio", "Rosa, azzurro e beige"], r: 0 },
+        { c: "arte", d: 2, q: "Chi ha scolpito il David che si trova a Firenze?", a: ["Donatello", "Michelangelo", "Bernini", "Leonardo da Vinci"], r: 1 },
+        { c: "arte", d: 2, q: "Chi ha dipinto «La notte stellata»?", a: ["Pablo Picasso", "Claude Monet", "Vincent van Gogh", "Salvador Dalí"], r: 2 },
+        { c: "arte", d: 2, q: "Quante corde ha una chitarra classica?", a: ["Quattro", "Cinque", "Sei", "Sette"], r: 2 },
+        { c: "arte", d: 3, q: "Chi ha dipinto «Guernica»?", a: ["Salvador Dalí", "Pablo Picasso", "Joan Miró", "Henri Matisse"], r: 1 },
+        { c: "arte", d: 3, q: "Come si chiama la tecnica pittorica fatta di tanti piccoli punti di colore?", a: ["Sfumato", "Chiaroscuro", "Puntinismo", "Affresco"], r: 2 },
+        { c: "arte", d: 3, q: "Chi ha composto «Le quattro stagioni»?", a: ["Johann Sebastian Bach", "Wolfgang Amadeus Mozart", "Ludwig van Beethoven", "Antonio Vivaldi"], r: 3 }
+      ];
+
+      /* ================= UTILITY ================= */
+      function shuffle(arr, rand) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(rand() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      function mulberry32(seed) {
+        var s = seed >>> 0;
+        return function () {
+          s = (s + 0x6D2B79F5) >>> 0;
+          var t = s;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function seedDaData() {
+        var oggi = new Date();
+        return oggi.getFullYear() * 10000 + (oggi.getMonth() + 1) * 100 + oggi.getDate();
+      }
+      function dataOggi() {
+        return new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      }
+      function $(id) { return document.getElementById(id); }
+
+      /* Piccoli suoni con WebAudio (nati al primo tocco) */
+      var audioCtx = null;
+      function beep(freq, inizio, durata, tipo) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = tipo || "sine";
+          o.frequency.value = freq;
+          var t = audioCtx.currentTime + inizio;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + durata);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t); o.stop(t + durata + 0.05);
+        } catch (e) { /* il suono è un extra: se manca, il gioco continua */ }
+      }
+      function suonoGiusto() { beep(660, 0, 0.14); beep(880, 0.1, 0.2); }
+      function suonoSbagliato() { beep(180, 0, 0.28, "square"); }
+
+      /* ================= STATO ================= */
+      var TEMPO_DOMANDA = 20; /* secondi */
+      var stato = {
+        modo: "classica",        /* classica | sfida | duello */
+        categoria: "mista",
+        coda: [],                /* domande della partita */
+        indice: 0,
+        punteggio: 0,
+        puntiDuello: [0, 0],
+        giustiDuello: [0, 0],
+        serie: 0,
+        serieDuello: [0, 0],
+        migliorSerie: 0,
+        giuste: 0,
+        giocatore: 0,            /* 0 o 1 nel duello */
+        tempoRimasto: TEMPO_DOMANDA,
+        timerId: null,
+        bloccato: false,
+        ordineRisposte: []
+      };
+
+      /* ================= SCHERMATE ================= */
+      function mostraSchermata(nome) {
+        $("screen-menu").classList.toggle("hidden", nome !== "menu");
+        $("screen-game").classList.toggle("hidden", nome !== "game");
+        $("screen-end").classList.toggle("hidden", nome !== "end");
+        window.scrollTo(0, 0);
+      }
+
+      /* ================= SCELTA CATEGORIA ================= */
+      var sceltaCategoria = "mista";
+      (function costruisciChip() {
+        var box = $("cat-chips");
+        var voci = [{ id: "mista", nome: "Mista", emoji: "🎲" }];
+        Object.keys(CATEGORIE).forEach(function (k) {
+          voci.push({ id: k, nome: CATEGORIE[k].nome, emoji: CATEGORIE[k].emoji });
+        });
+        voci.forEach(function (v) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "chip";
+          b.textContent = v.emoji + " " + v.nome;
+          b.setAttribute("aria-pressed", v.id === "mista" ? "true" : "false");
+          b.addEventListener("click", function () {
+            sceltaCategoria = v.id;
+            Array.prototype.forEach.call(box.children, function (c) { c.setAttribute("aria-pressed", "false"); });
+            b.setAttribute("aria-pressed", "true");
+          });
+          box.appendChild(b);
+        });
+      })();
+      $("sfida-desc").textContent = "Le stesse 10 domande per tutti · " + dataOggi();
+
+      /* ================= COSTRUZIONE PARTITA ================= */
+      /* Ordina per difficoltà crescente, mescolando dentro ogni livello */
+      function perDifficoltaCrescente(pool, rand) {
+        var livelli = [[], [], []];
+        pool.forEach(function (d) { livelli[d.d - 1].push(d); });
+        var out = [];
+        livelli.forEach(function (l) { out = out.concat(shuffle(l, rand)); });
+        return out;
+      }
+      function costruisciCoda(modo, categoria) {
+        if (modo === "sfida") {
+          var rand = mulberry32(seedDaData());
+          return perDifficoltaCrescente(DOMANDE, rand).slice(0, 10);
+        }
+        var pool = DOMANDE;
+        if (modo === "classica" && categoria !== "mista") {
+          pool = DOMANDE.filter(function (d) { return d.c === categoria; });
+        }
+        var ordinate = perDifficoltaCrescente(pool, Math.random);
+        /* Partita classica: 4 facili, 3 medie, 3 difficili */
+        if (modo === "classica") {
+          var perLivello = [[], [], []];
+          ordinate.forEach(function (d) { perLivello[d.d - 1].push(d); });
+          return perLivello[0].slice(0, 4).concat(perLivello[1].slice(0, 3), perLivello[2].slice(0, 3));
+        }
+        return ordinate.slice(0, 10);
+      }
+
+      function iniziaPartita(modo) {
+        stato.modo = modo;
+        stato.categoria = sceltaCategoria;
+        stato.coda = costruisciCoda(modo, sceltaCategoria);
+        stato.indice = 0;
+        stato.punteggio = 0;
+        stato.puntiDuello = [0, 0];
+        stato.giustiDuello = [0, 0];
+        stato.serie = 0;
+        stato.serieDuello = [0, 0];
+        stato.migliorSerie = 0;
+        stato.giuste = 0;
+        stato.giocatore = 0;
+        var duello = modo === "duello";
+        $("hud-single").classList.toggle("hidden", duello);
+        $("hud-duel").classList.toggle("hidden", !duello);
+        mostraSchermata("game");
+        mostraDomanda();
+      }
+
+      /* ================= GIOCO ================= */
+      function domandaCorrente() { return stato.coda[stato.indice]; }
+
+      function aggiornaHUD() {
+        var d = domandaCorrente();
+        var totale = stato.coda.length;
+        if (stato.modo === "duello") {
+          $("hud-q-duel").textContent = (stato.indice + 1) + "/" + totale;
+          $("hud-diff-duel").textContent = d.d;
+          var s = $("hud-streak-duel");
+          s.textContent = "🔥 " + stato.serieDuello[stato.giocatore];
+          s.classList.toggle("hot", stato.serieDuello[stato.giocatore] >= 3);
+          $("duel-score-1").textContent = stato.puntiDuello[0];
+          $("duel-score-2").textContent = stato.puntiDuello[1];
+          $("duel-p1").classList.toggle("turn", stato.giocatore === 0);
+          $("duel-p2").classList.toggle("turn", stato.giocatore === 1);
+          $("turn-banner").textContent = stato.giocatore === 0
+            ? "Tocca al 🔵 Giocatore 1!" : "Tocca al 🔴 Giocatore 2!";
+        } else {
+          $("hud-q").textContent = (stato.indice + 1) + "/" + totale;
+          $("hud-diff").textContent = d.d;
+          $("hud-score").textContent = stato.punteggio;
+          var st = $("hud-streak");
+          st.textContent = "🔥 " + stato.serie;
+          st.classList.toggle("hot", stato.serie >= 3);
+        }
+      }
+
+      function mostraDomanda() {
+        var d = domandaCorrente();
+        stato.bloccato = false;
+        if (stato.modo === "duello") stato.giocatore = stato.indice % 2;
+        aggiornaHUD();
+
+        var cat = CATEGORIE[d.c];
+        var badge = $("q-cat");
+        badge.textContent = cat.emoji + " " + cat.nome;
+        badge.style.background = cat.colore;
+        $("q-diff").textContent = "Livello " + d.d + " " + "⭐".repeat(d.d);
+        $("q-text").textContent = d.q;
+        $("feedback").textContent = "";
+        $("feedback").className = "feedback";
+
+        /* Ordine casuale delle risposte */
+        stato.ordineRisposte = shuffle([0, 1, 2, 3], Math.random);
+        var box = $("answers");
+        box.innerHTML = "";
+        var lettere = ["A", "B", "C", "D"];
+        stato.ordineRisposte.forEach(function (idxRisposta, pos) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "ans";
+          b.setAttribute("data-idx", idxRisposta);
+          var l = document.createElement("span");
+          l.className = "letter";
+          l.textContent = lettere[pos];
+          var t = document.createElement("span");
+          t.textContent = d.a[idxRisposta];
+          b.appendChild(l); b.appendChild(t);
+          b.addEventListener("click", function () { rispondi(idxRisposta, b); });
+          box.appendChild(b);
+        });
+
+        avviaTimer();
+      }
+
+      function avviaTimer() {
+        fermaTimer();
+        stato.tempoRimasto = TEMPO_DOMANDA;
+        disegnaTimer();
+        var ultimo = Date.now();
+        stato.timerId = setInterval(function () {
+          var ora = Date.now();
+          stato.tempoRimasto -= (ora - ultimo) / 1000;
+          ultimo = ora;
+          if (stato.tempoRimasto <= 0) {
+            stato.tempoRimasto = 0;
+            disegnaTimer();
+            tempoScaduto();
+            return;
+          }
+          disegnaTimer();
+        }, 50);
+      }
+      function fermaTimer() {
+        if (stato.timerId) { clearInterval(stato.timerId); stato.timerId = null; }
+      }
+      function disegnaTimer() {
+        var frac = stato.tempoRimasto / TEMPO_DOMANDA;
+        var fill = $("timer-fill");
+        fill.style.transform = "scaleX(" + Math.max(frac, 0) + ")";
+        fill.className = "timer-fill" + (frac <= 0.25 ? " low" : frac <= 0.5 ? " mid" : "");
+        var num = $("timer-num");
+        num.textContent = Math.ceil(stato.tempoRimasto);
+        num.classList.toggle("low", frac <= 0.25);
+      }
+
+      function puntiPerRisposta(difficolta) {
+        var base = difficolta * 100;
+        var bonusVelocita = Math.round((stato.tempoRimasto / TEMPO_DOMANDA) * 100);
+        return { base: base, velocita: bonusVelocita };
+      }
+
+      function segnaEsito(corretto, scaduto) {
+        var d = domandaCorrente();
+        var puntiGuadagnati = 0;
+        if (stato.modo === "duello") {
+          var g = stato.giocatore;
+          if (corretto) {
+            stato.serieDuello[g] += 1;
+            if (stato.serieDuello[g] > stato.migliorSerie) stato.migliorSerie = stato.serieDuello[g];
+            var p = puntiPerRisposta(d.d);
+            puntiGuadagnati = p.base + p.velocita + (stato.serieDuello[g] >= 3 ? (stato.serieDuello[g] - 2) * 25 : 0);
+            stato.puntiDuello[g] += puntiGuadagnati;
+            stato.giustiDuello[g] += 1;
+          } else {
+            stato.serieDuello[g] = 0;
+          }
+        } else {
+          if (corretto) {
+            stato.serie += 1;
+            if (stato.serie > stato.migliorSerie) stato.migliorSerie = stato.serie;
+            var p2 = puntiPerRisposta(d.d);
+            puntiGuadagnati = p2.base + p2.velocita + (stato.serie >= 3 ? (stato.serie - 2) * 25 : 0);
+            stato.punteggio += puntiGuadagnati;
+            stato.giuste += 1;
+          } else {
+            stato.serie = 0;
+          }
+        }
+        return puntiGuadagnati;
+      }
+
+      function coloraRisposte(idxScelta) {
+        var d = domandaCorrente();
+        Array.prototype.forEach.call($("answers").children, function (b) {
+          var idx = parseInt(b.getAttribute("data-idx"), 10);
+          b.disabled = true;
+          if (idx === d.r) b.classList.add("correct");
+          else if (idx === idxScelta) b.classList.add("wrong");
+          else b.classList.add("dim");
+        });
+      }
+
+      function rispondi(idxScelta, bottone) {
+        if (stato.bloccato) return;
+        stato.bloccato = true;
+        fermaTimer();
+        var d = domandaCorrente();
+        var corretto = idxScelta === d.r;
+        var punti = segnaEsito(corretto, false);
+        coloraRisposte(idxScelta);
+        var fb = $("feedback");
+        if (corretto) {
+          suonoGiusto();
+          fb.textContent = "✅ Esatto! +" + punti + " punti";
+          fb.className = "feedback good";
+        } else {
+          suonoSbagliato();
+          fb.textContent = "❌ Sbagliato! La risposta giusta era: " + d.a[d.r];
+          fb.className = "feedback bad";
+        }
+        aggiornaHUD();
+        setTimeout(prossima, 1500);
+      }
+
+      function tempoScaduto() {
+        if (stato.bloccato) return;
+        stato.bloccato = true;
+        fermaTimer();
+        var d = domandaCorrente();
+        segnaEsito(false, true);
+        coloraRisposte(-1);
+        suonoSbagliato();
+        var fb = $("feedback");
+        fb.textContent = "⏰ Tempo scaduto! La risposta giusta era: " + d.a[d.r];
+        fb.className = "feedback bad";
+        aggiornaHUD();
+        setTimeout(prossima, 1500);
+      }
+
+      function prossima() {
+        stato.indice += 1;
+        if (stato.indice >= stato.coda.length) finePartita();
+        else mostraDomanda();
+      }
+
+      /* ================= FINE PARTITA ================= */
+      function stellePer(giuste, totale) {
+        var rapporto = totale > 0 ? giuste / totale : 0;
+        if (rapporto >= 0.8) return 3;
+        if (rapporto >= 0.5) return 2;
+        return 1;
+      }
+      function disegnaStelle(n) {
+        var html = "";
+        for (var i = 1; i <= 3; i++) html += '<span class="' + (i <= n ? "" : "off") + '">⭐</span>';
+        return html;
+      }
+      var testoRisultato = "";
+
+      function finePartita() {
+        fermaTimer();
+        mostraSchermata("end");
+        var stelle;
+        if (stato.modo === "duello") {
+          $("end-single").classList.add("hidden");
+          $("end-duel").classList.remove("hidden");
+          var p1 = stato.puntiDuello[0], p2 = stato.puntiDuello[1];
+          $("duel-end-score-1").textContent = p1;
+          $("duel-end-score-2").textContent = p2;
+          $("duel-end-1").classList.toggle("win", p1 > p2);
+          $("duel-end-2").classList.toggle("win", p2 > p1);
+          var vincitore = p1 === p2 ? 0 : (p1 > p2 ? 1 : 2);
+          if (vincitore === 0) {
+            $("end-title").textContent = "Pareggio! 🤝";
+            $("end-emoji").textContent = "🤝";
+            stelle = stellePer(Math.max(stato.giustiDuello[0], stato.giustiDuello[1]), 5);
+            $("end-duel-line").textContent = "Bravissimi entrambi: testa a testa fino alla fine!";
+            testoRisultato = "⚔️ Duello al Quiz del sapere: pareggio " + p1 + "–" + p2 + "! Che sfida! 🧠";
+          } else {
+            var gv = vincitore - 1;
+            $("end-title").textContent = "Vince il Giocatore " + vincitore + "! 🎉";
+            $("end-emoji").textContent = "🏆";
+            stelle = stellePer(stato.giustiDuello[gv], 5);
+            $("end-duel-line").textContent = "Il Giocatore " + vincitore + " vince " + Math.max(p1, p2) + " a " + Math.min(p1, p2) + ". Rivincita?";
+            testoRisultato = "⚔️ Duello al Quiz del sapere: vince il Giocatore " + vincitore + " " + Math.max(p1, p2) + "–" + Math.min(p1, p2) + "! 🧠";
+          }
+        } else {
+          $("end-single").classList.remove("hidden");
+          $("end-duel").classList.add("hidden");
+          $("end-emoji").textContent = "🏆";
+          $("end-title").textContent = stato.giuste >= 8 ? "Sei un vero genio! 🎉"
+            : stato.giuste >= 5 ? "Ottima partita! 👏" : "Partita finita!";
+          $("end-score").textContent = stato.punteggio;
+          var nomeModo = stato.modo === "sfida" ? "Sfida del giorno" : "Partita classica";
+          var nomeCat = stato.modo === "sfida" ? "Mista"
+            : (stato.categoria === "mista" ? "Mista" : CATEGORIE[stato.categoria].nome);
+          $("end-mode-line").textContent = nomeModo + " · Categoria: " + nomeCat;
+          $("end-correct").textContent = stato.giuste + "/" + stato.coda.length;
+          $("end-streak").textContent = "🔥 " + stato.migliorSerie;
+          stelle = stellePer(stato.giuste, stato.coda.length);
+          testoRisultato = "🧠 Quiz del sapere: ho fatto " + stato.punteggio + " punti (" +
+            stato.giuste + "/" + stato.coda.length + " giuste, miglior serie 🔥 " + stato.migliorSerie +
+            ") nella " + nomeModo.toLowerCase() + "! " + "⭐".repeat(stelle);
+        }
+        var el = $("end-stars");
+        el.innerHTML = disegnaStelle(stelle);
+        el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+        $("btn-copy").textContent = "📋 Copia il risultato";
+      }
+
+      /* ================= PULSANTI ================= */
+      $("btn-classica").addEventListener("click", function () { iniziaPartita("classica"); });
+      $("btn-sfida").addEventListener("click", function () { iniziaPartita("sfida"); });
+      $("btn-duello").addEventListener("click", function () { iniziaPartita("duello"); });
+      $("btn-again").addEventListener("click", function () { iniziaPartita(stato.modo); });
+      $("btn-menu").addEventListener("click", function () { fermaTimer(); mostraSchermata("menu"); });
+      $("btn-copy").addEventListener("click", function () {
+        var btn = $("btn-copy");
+        function fatto() {
+          btn.textContent = "✅ Copiato!";
+          setTimeout(function () { btn.textContent = "📋 Copia il risultato"; }, 2000);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(testoRisultato).then(fatto, function () { copiaManuale(); fatto(); });
+        } else { copiaManuale(); fatto(); }
+        function copiaManuale() {
+          var ta = document.createElement("textarea");
+          ta.value = testoRisultato;
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (e) { /* pazienza */ }
+          document.body.removeChild(ta);
+        }
+      });
+    </script>
+  </body>
+</html>
