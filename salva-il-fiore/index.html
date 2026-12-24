@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Salva il fiore — Giochi per tutti</title>
+<meta name="description" content="Gioco di parole in italiano per bambini: indovina la parola lettera per lettera e salva i petali del fiore. Gratis, nel browser, senza scaricare nulla.">
+<style>
+  :root{
+    color-scheme: light;
+    --ink:#23402a; --muted:#5c7263; --pink:#ff6fae; --pink-d:#e04d8b;
+    --yellow:#ffd23f; --green:#3aa655; --green-d:#2b7f42; --red:#e05252;
+    --sky:#bfe8ff; --card:#ffffff; --radius:20px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Baloo 2","Comic Sans MS",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink); min-height:100dvh;
+    background:
+      radial-gradient(700px 380px at 90% -5%, rgba(255,210,63,.35), transparent 60%),
+      radial-gradient(700px 420px at 0% 0%, rgba(255,111,174,.18), transparent 60%),
+      linear-gradient(180deg,#eafaff 0%,#e6f9e9 70%,#d8f3dc 100%);
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:16px 14px calc(30px + env(safe-area-inset-bottom,0px))}
+  header{text-align:center}
+  h1{font-size:clamp(30px,7vw,46px);margin:.1em 0 0;line-height:1.05}
+  h1 .f{color:var(--pink-d)}
+  .sub{color:var(--muted);font-weight:700;margin:.35em 0 0;font-size:clamp(14px,3.6vw,17px)}
+  .back{display:inline-block;margin-top:10px;color:var(--green-d);font-weight:800;text-decoration:none}
+  .back:hover{text-decoration:underline}
+
+  .levels{display:flex;gap:10px;justify-content:center;margin:20px 0 6px;flex-wrap:wrap}
+  .level{
+    border:3px solid #cfe8d4;background:var(--card);color:var(--ink);border-radius:999px;
+    padding:10px 18px;font-family:inherit;font-weight:800;font-size:16px;cursor:pointer;
+    transition:transform .12s,border-color .12s,background .12s;
+  }
+  .level small{display:block;font-size:12px;color:var(--muted);font-weight:700}
+  .level.sel{border-color:var(--yellow);background:#fff8d6;transform:translateY(-2px)}
+
+  .scorebar{
+    display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 4px;font-weight:800;
+  }
+  .chip{background:var(--card);border:2px solid #dcefe0;border-radius:999px;padding:7px 14px;font-size:15px;box-shadow:0 3px 10px rgba(35,64,42,.07)}
+  .chip b{color:var(--pink-d)}
+
+  .stage{
+    background:var(--card);border-radius:26px;box-shadow:0 14px 34px rgba(35,64,42,.14);
+    padding:18px 14px 10px;margin-top:12px;text-align:center;position:relative;overflow:hidden;
+  }
+  .petals-left{font-weight:800;color:var(--muted);font-size:15px;margin-top:2px}
+  .petals-left b{color:var(--pink-d);font-size:18px}
+  svg.flower{width:min(240px,62vw);height:auto;display:block;margin:2px auto 0}
+  .petal{transform-origin:100px 78px;transition:opacity .3s}
+  .petal.fall{animation:fall 1s ease-in forwards}
+  @keyframes fall{
+    0%{transform:translateY(0) rotate(0deg);opacity:1}
+    100%{transform:translateY(120px) rotate(50deg);opacity:0}
+  }
+  .face{transition:opacity .3s}
+  .ground{font-size:26px;letter-spacing:6px;margin-top:-6px}
+
+  .hint{font-size:clamp(16px,4.4vw,20px);font-weight:800;margin:14px 0 2px}
+  .hint span{color:var(--green-d)}
+  .word{
+    display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0 6px;min-height:52px;
+  }
+  .slot{
+    width:clamp(30px,8vw,44px);height:clamp(40px,10vw,54px);border-bottom:5px solid var(--green);
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(24px,6.5vw,36px);font-weight:900;color:var(--ink);
+  }
+  .slot.revealed{animation:pop .3s ease}
+  @keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+  .message{min-height:30px;font-size:clamp(16px,4.4vw,20px);font-weight:900;margin:6px 0 2px}
+  .message.win{color:var(--green-d)} .message.lose{color:var(--red)} .message.good{color:var(--green-d)}
+
+  .keyboard{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;max-width:560px;margin:14px auto 4px}
+  @media (min-width:560px){.keyboard{grid-template-columns:repeat(9,1fr)}}
+  .key{
+    border:none;border-radius:12px;background:#eef7ee;color:var(--ink);
+    font-family:inherit;font-weight:900;font-size:clamp(16px,4.5vw,21px);
+    padding:12px 0;cursor:pointer;box-shadow:0 3px 0 #cfe3d2;transition:transform .08s,background .15s;
+  }
+  .key:hover{background:#e2f2e4}
+  .key:active{transform:translateY(2px);box-shadow:none}
+  .key.right{background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d);cursor:default}
+  .key.wrong{background:#f6d5d5;color:#a33;box-shadow:0 3px 0 #dfa8a8;cursor:default;opacity:.75}
+  .key:disabled{cursor:default}
+
+  .actions{text-align:center;margin:16px 0 4px}
+  .bigbtn{
+    border:none;border-radius:999px;background:var(--pink);color:#fff;font-family:inherit;
+    font-weight:900;font-size:18px;padding:13px 30px;cursor:pointer;box-shadow:0 5px 0 var(--pink-d);
+    transition:transform .1s;
+  }
+  .bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--pink-d)}
+  .hidden{display:none !important}
+  footer{text-align:center;color:var(--muted);font-weight:700;margin-top:22px;font-size:14px}
+  footer a{color:var(--green-d)}
+  .confetti{position:absolute;inset:0;pointer-events:none;font-size:26px}
+  .confetti span{position:absolute;top:-30px;animation:drop linear forwards}
+  @keyframes drop{to{transform:translateY(560px) rotate(320deg);opacity:.2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🌸 Salva il <span class="f">fiore</span></h1>
+    <p class="sub">Indovina la parola lettera per lettera: a ogni errore il fiore perde un petalo!</p>
+    <a class="back" href="../">← Tutti i giochi</a>
+  </header>
+
+  <div class="levels" role="group" aria-label="Scegli il livello">
+    <button class="level sel" data-level="1">🌱 Livello 1<small>Parole corte</small></button>
+    <button class="level" data-level="2">🌿 Livello 2<small>Parole medie</small></button>
+    <button class="level" data-level="3">🌳 Livello 3<small>Parole lunghe</small></button>
+  </div>
+
+  <div class="scorebar">
+    <div class="chip">⭐ Punti: <b id="score">0</b></div>
+    <div class="chip">🏆 Parole salvate: <b id="won">0</b></div>
+    <div class="chip">🔥 Serie: <b id="streak">0</b></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="confetti hidden" id="confetti"></div>
+    <svg class="flower" viewBox="0 0 200 230" aria-label="Fiore con otto petali">
+      <!-- stelo e foglie -->
+      <path d="M100 118 C 96 150, 104 175, 100 224" stroke="#3aa655" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M100 178 C 78 168, 62 172, 54 190 C 74 196, 94 192, 100 178 Z" fill="#57b96a"/>
+      <path d="M101 196 C 122 186, 138 190, 146 208 C 126 214, 107 210, 101 196 Z" fill="#57b96a"/>
+      <!-- petali -->
+      <g id="petals">
+        <ellipse class="petal" data-i="0" cx="100" cy="34"  rx="17" ry="27" fill="#ff8fc0"/>
+        <ellipse class="petal" data-i="1" cx="131" cy="47"  rx="17" ry="27" fill="#ff6fae" transform="rotate(45 131 47)"/>
+        <ellipse class="petal" data-i="2" cx="144" cy="78"  rx="17" ry="27" fill="#ff8fc0" transform="rotate(90 144 78)"/>
+        <ellipse class="petal" data-i="3" cx="131" cy="109" rx="17" ry="27" fill="#ff6fae" transform="rotate(135 131 109)"/>
+        <ellipse class="petal" data-i="4" cx="100" cy="122" rx="17" ry="27" fill="#ff8fc0" transform="rotate(180 100 122)"/>
+        <ellipse class="petal" data-i="5" cx="69"  cy="109" rx="17" ry="27" fill="#ff6fae" transform="rotate(225 69 109)"/>
+        <ellipse class="petal" data-i="6" cx="56"  cy="78"  rx="17" ry="27" fill="#ff8fc0" transform="rotate(270 56 78)"/>
+        <ellipse class="petal" data-i="7" cx="69"  cy="47"  rx="17" ry="27" fill="#ff6fae" transform="rotate(315 69 47)"/>
+      </g>
+      <!-- centro del fiore -->
+      <circle cx="100" cy="78" r="21" fill="#ffd23f" stroke="#f0b429" stroke-width="3"/>
+      <g class="face" id="face-happy">
+        <circle cx="93" cy="75" r="2.6" fill="#7a4d00"/>
+        <circle cx="107" cy="75" r="2.6" fill="#7a4d00"/>
+        <path d="M93 84 Q 100 90 107 84" stroke="#7a4d00" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </g>
+      <g class="face hidden" id="face-sad">
+        <circle cx="93" cy="75" r="2.6" fill="#7a4d00"/>
+        <circle cx="107" cy="75" r="2.6" fill="#7a4d00"/>
+        <path d="M93 89 Q 100 83 107 89" stroke="#7a4d00" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <div class="ground">🌱🌱🌱</div>
+    <div class="petals-left">Petali rimasti: <b id="petalsLeft">8</b> / 8</div>
+
+    <p class="hint">💡 Indizio: <span id="hint">…</span></p>
+    <div class="word" id="word" aria-live="polite"></div>
+    <p class="message" id="message"></p>
+
+    <div class="keyboard" id="keyboard"></div>
+
+    <div class="actions">
+      <button class="bigbtn hidden" id="nextBtn">▶ Nuova parola</button>
+    </div>
+  </div>
+
+  <footer>Un progetto <a href="https://www.zyvraworld.com/">Zyvra World</a> · Si gioca nel browser, senza scaricare nulla 🎮</footer>
+</div>
+
+<script>
+"use strict";
+var PAROLE = {
+  1: [
+    {w:"SOLE",  h:"Brilla in cielo di giorno ☀️"},
+    {w:"LUNA",  h:"La vedi in cielo di notte 🌙"},
+    {w:"MARE",  h:"Ci nuoti in estate 🏖️"},
+    {w:"GATTO", h:"Fa le fusa e dice miao 🐱"},
+    {w:"CANE",  h:"Il migliore amico dell'uomo 🐶"},
+    {w:"PANE",  h:"Lo compri dal fornaio 🍞"},
+    {w:"MELA",  h:"Un frutto rosso o verde 🍎"},
+    {w:"UVA",   h:"Frutto a grappoli 🍇"},
+    {w:"ORSO",  h:"Animale grande che ama il miele 🐻"},
+    {w:"PESCE", h:"Nuota nell'acqua 🐟"},
+    {w:"LATTE", h:"Bevanda bianca della mucca 🥛"},
+    {w:"TRENO", h:"Viaggia sui binari 🚂"},
+    {w:"FIORE", h:"Nasce in giardino e profuma 🌷"},
+    {w:"NEVE",  h:"Cade bianca in inverno ❄️"},
+    {w:"LIBRO", h:"Ha tante pagine da leggere 📖"}
+  ],
+  2: [
+    {w:"GELATO",    h:"Dolce freddo dell'estate 🍦"},
+    {w:"SCUOLA",    h:"Ci vai per imparare 🎒"},
+    {w:"FARFALLA",  h:"Insetto colorato che vola 🦋"},
+    {w:"BANANA",    h:"Frutto giallo e curvo 🍌"},
+    {w:"CAVALLO",   h:"Animale che galoppa 🐴"},
+    {w:"PIANETA",   h:"La Terra ne è uno 🪐"},
+    {w:"CHITARRA",  h:"Strumento con sei corde 🎸"},
+    {w:"FINESTRA",  h:"Da lì guardi fuori 🪟"},
+    {w:"ELEFANTE",  h:"Ha una lunga proboscide 🐘"},
+    {w:"ARCOBALENO",h:"Appare dopo la pioggia 🌈"},
+    {w:"CARAMELLA", h:"Dolce da succhiare 🍬"},
+    {w:"PINGUINO",  h:"Uccello che vive tra i ghiacci 🐧"},
+    {w:"CASTELLO",  h:"Ci vivevano re e regine 🏰"},
+    {w:"AEREO",     h:"Vola in cielo tra le nuvole ✈️"},
+    {w:"GIRAFFA",   h:"Ha il collo lunghissimo 🦒"}
+  ],
+  3: [
+    {w:"BICICLETTA",  h:"Ha due ruote e i pedali 🚲"},
+    {w:"COCCODRILLO", h:"Rettile con denti affilati 🐊"},
+    {w:"BIBLIOTECA",  h:"Un posto pieno di libri 📚"},
+    {w:"CIOCCOLATO",  h:"Dolce fatto con il cacao 🍫"},
+    {w:"DINOSAURO",   h:"Animale gigante di tanto tempo fa 🦕"},
+    {w:"ELICOTTERO",  h:"Vola con una grande elica 🚁"},
+    {w:"MARIONETTA",  h:"Si muove con i fili 🎭"},
+    {w:"STELLA MARINA", h:"Animale del mare a forma di stella ⭐"},
+    {w:"PAPPAGALLO",  h:"Uccello che ripete le parole 🦜"},
+    {w:"FOTOGRAFIA",  h:"Un ricordo in un'immagine 📷"},
+    {w:"ALFABETO",    h:"Dalla A alla Z 🔤"},
+    {w:"CANGURO",     h:"Salta e porta il piccolo in tasca 🦘"},
+    {w:"POMODORO",    h:"Verdura rossa per la pizza 🍅"},
+    {w:"ORCHESTRA",   h:"Tanti musicisti insieme 🎻"},
+    {w:"MONOPATTINO", h:"Ci sali sopra e spingi con un piede 🛴"}
+  ]
+};
+var PETALI = 8;
+var level = 1, bag = [], current = null, guessed = {}, wrong = 0;
+var score = 0, won = 0, streak = 0, over = false;
+
+var el = function(id){ return document.getElementById(id); };
+var wordEl = el("word"), msgEl = el("message"), hintEl = el("hint"),
+    kbEl = el("keyboard"), nextBtn = el("nextBtn");
+
+function shuffle(a){
+  for (var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function drawWord(){
+  if (!bag.length) bag = shuffle(PAROLE[level].slice());
+  return bag.pop();
+}
+function buildKeyboard(){
+  kbEl.innerHTML = "";
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function(L){
+    var b = document.createElement("button");
+    b.className = "key"; b.textContent = L; b.dataset.letter = L;
+    b.setAttribute("aria-label", "Lettera " + L);
+    b.addEventListener("click", function(){ guess(L); });
+    kbEl.appendChild(b);
+  });
+}
+function renderWord(justLetter){
+  wordEl.innerHTML = "";
+  current.w.split("").forEach(function(ch){
+    var s = document.createElement("div");
+    if (ch === " "){ s.style.width = "18px"; s.style.borderBottom = "none"; }
+    else {
+      s.className = "slot";
+      if (guessed[ch]){
+        s.textContent = ch;
+        if (ch === justLetter) s.classList.add("revealed");
+      }
+    }
+    wordEl.appendChild(s);
+  });
+}
+function setFace(){
+  el("face-happy").classList.toggle("hidden", wrong >= 4);
+  el("face-sad").classList.toggle("hidden", wrong < 4);
+}
+function startRound(){
+  current = drawWord();
+  guessed = {}; wrong = 0; over = false;
+  hintEl.textContent = current.h;
+  msgEl.textContent = ""; msgEl.className = "message";
+  nextBtn.classList.add("hidden");
+  el("confetti").classList.add("hidden");
+  document.querySelectorAll(".petal").forEach(function(p){
+    p.classList.remove("fall"); p.style.opacity = "1";
+  });
+  el("petalsLeft").textContent = PETALI;
+  setFace();
+  buildKeyboard();
+  renderWord(null);
+}
+function celebrate(){
+  var box = el("confetti"); box.innerHTML = ""; box.classList.remove("hidden");
+  var em = ["🎉","🌸","⭐","🌼","🎊","🌷"];
+  for (var i = 0; i < 22; i++){
+    var s = document.createElement("span");
+    s.textContent = em[i % em.length];
+    s.style.left = (Math.random() * 94) + "%";
+    s.style.animationDuration = (1.4 + Math.random() * 1.6) + "s";
+    box.appendChild(s);
+  }
+}
+function endRound(win){
+  over = true;
+  kbEl.querySelectorAll(".key").forEach(function(k){ k.disabled = true; });
+  nextBtn.classList.remove("hidden");
+  nextBtn.textContent = win ? "▶ Un'altra parola" : "▶ Riprova con una nuova parola";
+  if (win){
+    var punti = current.w.replace(/ /g,"").length * 10 + (PETALI - wrong) * 5;
+    score += punti; won++; streak++;
+    msgEl.textContent = "🎉 Bravissimo! Hai salvato il fiore! +" + punti + " punti";
+    msgEl.className = "message win";
+    celebrate();
+  } else {
+    streak = 0;
+    msgEl.textContent = "🌧️ Oh no, il fiore ha perso tutti i petali! La parola era: " + current.w;
+    msgEl.className = "message lose";
+  }
+  el("score").textContent = score;
+  el("won").textContent = won;
+  el("streak").textContent = streak;
+}
+function guess(L){
+  if (over || guessed[L]) return;
+  guessed[L] = true;
+  var btn = kbEl.querySelector('[data-letter="' + L + '"]');
+  if (current.w.indexOf(L) >= 0){
+    if (btn){ btn.classList.add("right"); btn.disabled = true; }
+    renderWord(L);
+    var done = current.w.split("").every(function(ch){ return ch === " " || guessed[ch]; });
+    if (done) endRound(true);
+    else { msgEl.textContent = "✅ Sì! La lettera " + L + " c'è!"; msgEl.className = "message good"; }
+  } else {
+    if (btn){ btn.classList.add("wrong"); btn.disabled = true; }
+    var petal = document.querySelector('.petal[data-i="' + wrong + '"]');
+    if (petal){ petal.classList.add("fall"); setTimeout(function(){ petal.style.opacity = "0"; }, 950); }
+    wrong++;
+    el("petalsLeft").textContent = PETALI - wrong;
+    setFace();
+    if (wrong >= PETALI) endRound(false);
+    else { msgEl.textContent = "❌ La lettera " + L + " non c'è. Il fiore perde un petalo…"; msgEl.className = "message"; }
+  }
+}
+document.querySelectorAll(".level").forEach(function(b){
+  b.addEventListener("click", function(){
+    document.querySelectorAll(".level").forEach(function(x){ x.classList.remove("sel"); });
+    b.classList.add("sel");
+    level = parseInt(b.dataset.level, 10);
+    bag = [];
+    startRound();
+  });
+});
+nextBtn.addEventListener("click", startRound);
+document.addEventListener("keydown", function(e){
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  var L = (e.key || "").toUpperCase();
+  if (/^[A-Z]$/.test(L)) guess(L);
+});
+startRound();
+</script>
+</body>
+</html>
