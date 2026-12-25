@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avventura nella foresta — Giochi per tutti</title>
+<meta name="description" content="Gioco di avventura in italiano per bambini: esplora la foresta, raccogli mele e stelle, evita spine e api e raggiungi la bandiera. Gratis, nel browser, senza scaricare nulla.">
+<style>
+  :root{color-scheme:light;--ink:#1e3d24;--muted:#52755c;--green:#2f9e44;--green-d:#1f7a33;--amber:#f59e0b;--red:#e05252;--card:#ffffff}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:"Baloo 2","Comic Sans MS",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);min-height:100dvh;background:radial-gradient(700px 380px at 90% -5%,rgba(245,158,11,.30),transparent 60%),linear-gradient(180deg,#dff5ff 0%,#e8f9e4 65%,#cdeecb 100%)}
+  .wrap{max-width:820px;margin:0 auto;padding:16px 14px calc(28px + env(safe-area-inset-bottom,0px))}
+  header{text-align:center}
+  h1{font-size:clamp(28px,6.5vw,44px);margin:.1em 0 0;line-height:1.05}
+  .sub{color:var(--muted);font-weight:700;margin:.35em 0 0;font-size:clamp(14px,3.6vw,17px)}
+  .back{display:inline-block;margin-top:10px;color:var(--green-d);font-weight:800;text-decoration:none}
+  .back:hover{text-decoration:underline}
+  .hud{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 10px}
+  .chip{background:var(--card);border:2px solid #d9edd9;border-radius:999px;padding:7px 14px;font-size:15px;font-weight:700;box-shadow:0 3px 10px rgba(30,61,36,.08)}
+  .stage{position:relative;background:linear-gradient(180deg,#aee3ff 0%,#d8f6d0 78%,#b9e7a8 100%);border-radius:22px;box-shadow:0 14px 34px rgba(30,61,36,.16);overflow:hidden}
+  canvas{display:block;width:100%;height:auto;touch-action:none}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(240,255,244,.88);padding:20px}
+  .overlay h2{margin:.1em 0;font-size:clamp(24px,6vw,38px)}
+  .overlay p{margin:.3em 0;color:var(--muted);font-weight:700;max-width:520px}
+  .btn{margin-top:14px;border:none;cursor:pointer;background:var(--green);color:#fff;font-family:inherit;font-weight:800;font-size:19px;padding:13px 30px;border-radius:999px;box-shadow:0 5px 0 var(--green-d);transition:transform .08s}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--green-d)}
+  .hidden{display:none!important}
+  .pad{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+  .pad .group{display:flex;gap:10px}
+  .pbtn{flex:0 0 auto;width:64px;height:64px;border-radius:50%;border:3px solid #cfe8d4;background:#fff;font-size:26px;cursor:pointer;box-shadow:0 4px 0 #cfe3d2;user-select:none;-webkit-user-select:none;touch-action:none}
+  .pbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #cfe3d2}
+  .help{text-align:center;color:var(--muted);font-weight:700;margin-top:12px;font-size:14px}
+  footer{text-align:center;color:var(--muted);font-weight:700;margin-top:18px;font-size:.95rem}
+  footer a{color:var(--green-d)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🌲 Avventura nella foresta 🦊</h1>
+    <p class="sub">Esplora la foresta con Volpina: raccogli mele 🍎 e stelle ⭐, evita spine 🌵 e api 🐝 e raggiungi la bandiera 🏁!</p>
+    <a class="back" href="../">← Tutti i giochi</a>
+  </header>
+
+  <div class="hud">
+    <span class="chip">⭐ Punti: <b id="score">0</b></span>
+    <span class="chip">🗺️ Livello: <b id="level">1</b>/3</span>
+    <span class="chip">❤️ Vite: <b id="lives">❤️❤️❤️</b></span>
+    <span class="chip">🍎 Mele: <b id="apples">0</b></span>
+  </div>
+
+  <div class="stage">
+    <canvas id="game" width="900" height="460"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">Pronto per l'avventura?</h2>
+      <p id="ovText">Muoviti con le frecce ◀ ▶ o con i tasti sullo schermo, salta con ▲ o con la barra spaziatrice. Raccogli mele e stelle, ma attento a spine e api!</p>
+      <button class="btn" id="startBtn">▶ Inizia a giocare</button>
+    </div>
+  </div>
+
+  <div class="pad">
+    <div class="group">
+      <button class="pbtn" id="btnLeft" aria-label="Sinistra">◀</button>
+      <button class="pbtn" id="btnRight" aria-label="Destra">▶</button>
+    </div>
+    <div class="group">
+      <button class="pbtn" id="btnJump" aria-label="Salta">▲</button>
+    </div>
+  </div>
+  <p class="help">Da computer: frecce ◀ ▶ per muoverti, ▲ o SPAZIO per saltare. Da telefono: usa i tasti rotondi qui sopra.</p>
+
+  <footer>Un progetto <a href="https://www.zyvraworld.com/">Zyvra World</a> · Giochi per tutti 🎮</footer>
+</div>
+
+<script>
+"use strict";
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const GROUND = H - 64;
+
+const scoreEl = document.getElementById('score');
+const levelEl = document.getElementById('level');
+const livesEl = document.getElementById('lives');
+const applesEl = document.getElementById('apples');
+const overlay = document.getElementById('overlay');
+const ovTitle = document.getElementById('ovTitle');
+const ovText = document.getElementById('ovText');
+const startBtn = document.getElementById('startBtn');
+
+let state = 'menu'; // menu | play | leveldone | win | over
+let level = 1, score = 0, lives = 3, applesGot = 0;
+let camX = 0, worldLen = 2600, flagX = 2400;
+let items = [], hazards = [], trees = [];
+let raf = null, lastT = 0;
+
+const player = { x: 60, y: GROUND - 54, w: 48, h: 54, vx: 0, vy: 0, onGround: true, face: 1, hurtT: 0 };
+const keys = { left: false, right: false, jump: false };
+
+function hearts(n){ return '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, 3 - n)); }
+function syncHud(){
+  scoreEl.textContent = score;
+  levelEl.textContent = level;
+  livesEl.textContent = hearts(lives);
+  applesEl.textContent = applesGot;
+}
+
+function buildLevel(lv){
+  worldLen = 2400 + lv * 500;
+  flagX = worldLen - 200;
+  items = []; hazards = []; trees = [];
+  // decorative trees (background)
+  for (let x = 120; x < worldLen; x += 210 + Math.random() * 160) trees.push({ x: x, s: 0.8 + Math.random() * 0.5 });
+  // apples on the ground and in the air
+  for (let x = 340; x < flagX - 120; x += 240 + Math.random() * 140) {
+    const high = Math.random() < 0.45;
+    items.push({ x: x, y: high ? GROUND - 150 : GROUND - 44, kind: '🍎', got: false, bob: Math.random() * 6.28 });
+  }
+  // stars (worth more, always high)
+  for (let x = 620; x < flagX - 200; x += 700 + Math.random() * 300) {
+    items.push({ x: x, y: GROUND - 185, kind: '⭐', got: false, bob: Math.random() * 6.28 });
+  }
+  // thorns on the ground
+  const thornCount = 3 + lv * 2;
+  for (let i = 0; i < thornCount; i++) {
+    hazards.push({ x: 520 + i * ((flagX - 700) / thornCount) + Math.random() * 90, y: GROUND - 34, w: 38, h: 34, kind: '🌵', fly: false });
+  }
+  // bees flying toward the player
+  const beeCount = lv + 1;
+  for (let i = 0; i < beeCount; i++) {
+    hazards.push({ x: 900 + i * 620 + Math.random() * 200, y: GROUND - 150 - Math.random() * 50, w: 40, h: 34, kind: '🐝', fly: true, baseY: 0, t: Math.random() * 6.28 });
+  }
+  hazards.forEach(h => { if (h.fly) h.baseY = h.y; });
+  player.x = 60; player.y = GROUND - player.h; player.vx = 0; player.vy = 0; player.hurtT = 0;
+  camX = 0;
+  syncHud();
+}
+
+function resetGame(){
+  level = 1; score = 0; lives = 3; applesGot = 0;
+  buildLevel(level);
+}
+
+function startGame(){
+  resetGame();
+  overlay.classList.add('hidden');
+  state = 'play';
+  lastT = performance.now();
+  if (!raf) raf = requestAnimationFrame(loop);
+}
+
+function endLevel(){
+  if (level >= 3) {
+    state = 'win';
+    ovTitle.textContent = '🏆 Hai vinto!';
+    ovText.textContent = 'Hai completato tutti e 3 i livelli della foresta con ' + score + ' punti. Sei un vero esploratore!';
+    startBtn.textContent = '↻ Gioca ancora';
+  } else {
+    state = 'leveldone';
+    ovTitle.textContent = '🎉 Livello ' + level + ' completato!';
+    ovText.textContent = 'Ottimo lavoro! Punti: ' + score + '. Preparati: il livello ' + (level + 1) + ' ha più spine e più api!';
+    startBtn.textContent = '▶ Livello ' + (level + 1);
+  }
+  overlay.classList.remove('hidden');
+}
+
+function gameOver(){
+  state = 'over';
+  ovTitle.textContent = '💔 Partita finita';
+  ovText.textContent = 'Volpina ha finito le vite al livello ' + level + ' con ' + score + ' punti. Riprova, ce la puoi fare!';
+  startBtn.textContent = '↻ Riprova';
+  overlay.classList.remove('hidden');
+}
+
+startBtn.addEventListener('click', () => {
+  if (state === 'leveldone') {
+    level++;
+    buildLevel(level);
+    overlay.classList.add('hidden');
+    state = 'play';
+    lastT = performance.now();
+    if (!raf) raf = requestAnimationFrame(loop);
+  } else {
+    startGame();
+  }
+});
+
+function hurt(){
+  if (player.hurtT > 0) return;
+  lives--;
+  player.hurtT = 90;
+  player.vy = -9;
+  syncHud();
+  if (lives <= 0) gameOver();
+}
+
+function update(dt){
+  const speed = 4.4;
+  player.vx = 0;
+  if (keys.left) { player.vx = -speed; player.face = -1; }
+  if (keys.right) { player.vx = speed; player.face = 1; }
+  player.x += player.vx;
+  if (player.x < 0) player.x = 0;
+  if (player.x > worldLen - player.w) player.x = worldLen - player.w;
+
+  if (keys.jump && player.onGround) { player.vy = -14.5; player.onGround = false; }
+  player.vy += 0.7;
+  player.y += player.vy;
+  if (player.y >= GROUND - player.h) { player.y = GROUND - player.h; player.vy = 0; player.onGround = true; }
+  if (player.hurtT > 0) player.hurtT--;
+
+  // camera follows the player
+  camX = Math.max(0, Math.min(worldLen - W, player.x + player.w / 2 - W / 2));
+
+  // items
+  for (const it of items) {
+    if (it.got) continue;
+    const cx = it.x + 18, cy = it.y + 18, px = player.x + player.w / 2, py = player.y + player.h / 2;
+    if (Math.abs(cx - px) < 42 && Math.abs(cy - py) < 48) {
+      it.got = true;
+      if (it.kind === '🍎') { score += 10; applesGot++; } else { score += 25; }
+      syncHud();
+    }
+  }
+  // hazards
+  for (const hz of hazards) {
+    if (hz.fly) {
+      hz.t += 0.06 * dt;
+      hz.y = hz.baseY + Math.sin(hz.t) * 16;
+      if (hz.x > player.x - 260 && hz.x < player.x + 320) hz.x -= 1.1 * dt; // flies toward the player
+    }
+    const overlap = player.x < hz.x + hz.w - 8 && player.x + player.w > hz.x + 8 &&
+                    player.y < hz.y + hz.h - 6 && player.y + player.h > hz.y + 8;
+    if (overlap) hurt();
+  }
+  // flag
+  if (player.x + player.w >= flagX && state === 'play') endLevel();
+}
+
+function draw(){
+  ctx.clearRect(0, 0, W, H);
+  // distant hills
+  ctx.fillStyle = '#bfe8b0';
+  ctx.beginPath();
+  ctx.arc(140 - (camX * 0.3) % 500, GROUND + 6, 190, Math.PI, 0);
+  ctx.arc(560 - (camX * 0.3) % 500, GROUND + 6, 240, Math.PI, 0);
+  ctx.fill();
+  // trees
+  for (const t of trees) {
+    const sx = t.x - camX;
+    if (sx < -120 || sx > W + 120) continue;
+    ctx.font = Math.round(92 * t.s) + 'px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🌲', sx, GROUND + 4);
+  }
+  // ground
+  ctx.fillStyle = '#7cc46a';
+  ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.fillStyle = '#5da84e';
+  ctx.fillRect(0, GROUND, W, 8);
+  // flag
+  const fx = flagX - camX;
+  if (fx > -80 && fx < W + 80) {
+    ctx.font = '64px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏁', fx + 20, GROUND + 2);
+  }
+  // items
+  ctx.textAlign = 'center';
+  for (const it of items) {
+    if (it.got) continue;
+    const sx = it.x - camX;
+    if (sx < -50 || sx > W + 50) continue;
+    const bobY = Math.sin(performance.now() / 350 + it.bob) * 5;
+    ctx.font = '36px serif';
+    ctx.fillText(it.kind, sx + 18, it.y + 32 + bobY);
+  }
+  // hazards
+  for (const hz of hazards) {
+    const sx = hz.x - camX;
+    if (sx < -60 || sx > W + 60) continue;
+    ctx.font = hz.fly ? '38px serif' : '40px serif';
+    ctx.fillText(hz.kind, sx + hz.w / 2, hz.y + hz.h - 2);
+  }
+  // player (fox), flashes when hurt
+  if (!(player.hurtT > 0 && Math.floor(player.hurtT / 6) % 2 === 0)) {
+    ctx.save();
+    const px = player.x - camX + player.w / 2;
+    ctx.translate(px, player.y + player.h - 4);
+    ctx.scale(player.face, 1);
+    ctx.font = '54px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🦊', 0, 0);
+    ctx.restore();
+  }
+  // progress bar
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.fillRect(16, 14, 220, 14);
+  ctx.fillStyle = '#2f9e44';
+  ctx.fillRect(16, 14, 220 * Math.min(1, player.x / flagX), 14);
+  ctx.fillStyle = '#1e3d24';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Progressi 🚩', 16, 42);
+}
+
+function loop(t){
+  raf = requestAnimationFrame(loop);
+  const dt = Math.min(2.5, (t - lastT) / 16.7 || 1);
+  lastT = t;
+  if (state === 'play') update(dt);
+  draw();
+}
+
+// keyboard
+const keyMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ' ': 'jump' };
+window.addEventListener('keydown', e => {
+  const k = keyMap[e.key];
+  if (k) { keys[k] = true; e.preventDefault(); }
+});
+window.addEventListener('keyup', e => {
+  const k = keyMap[e.key];
+  if (k) { keys[k] = false; e.preventDefault(); }
+});
+
+// touch buttons
+function bindBtn(id, key){
+  const el = document.getElementById(id);
+  const on = e => { e.preventDefault(); keys[key] = true; };
+  const off = e => { e.preventDefault(); keys[key] = false; };
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off);
+  el.addEventListener('pointerleave', off);
+  el.addEventListener('pointercancel', off);
+}
+bindBtn('btnLeft', 'left');
+bindBtn('btnRight', 'right');
+bindBtn('btnJump', 'jump');
+
+buildLevel(1);
+syncHud();
+raf = requestAnimationFrame(loop);
+</script>
+</body>
+</html>
