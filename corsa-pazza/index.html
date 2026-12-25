@@ -102,7 +102,7 @@ function spawnCar(){
   const lane = Math.floor(Math.random() * 3);
   // avoid spawning right on top of another car in the same lane
   for (const t of traffic) if (t.lane === lane && t.y < 130) return;
-  const kinds = ['🚙', '🚕', '🚗', '🚚'];
+  const kinds = ['#3b9dd6', '#f5b921', '#e05252', '#9b6dd6'];
   traffic.push({ lane: lane, x: LANES[lane], y: -110, kind: kinds[Math.floor(Math.random() * kinds.length)], w: 62, h: 92 });
 }
 
@@ -177,22 +177,55 @@ function draw(){
   for (const lx of [W * 0.36, W * 0.64]) {
     for (let y = -56 + dashOff; y < H; y += 56) ctx.fillRect(lx - 4, y, 8, 34);
   }
-  // traffic cars
-  ctx.textAlign = 'center';
-  for (const t of traffic) {
-    ctx.save();
-    ctx.translate(t.x, t.y);
-    ctx.rotate(Math.PI); // face downward toward the player
-    ctx.font = '74px serif';
-    ctx.fillText(t.kind, 0, 30);
-    ctx.restore();
-  }
-  // player car
+  // traffic cars (drawn top-down, facing down toward the player)
+  for (const t of traffic) drawCar(t.x, t.y, t.w, t.h, t.kind, true);
+  // player car (top-down, facing up)
+  drawCar(car.x, car.y, car.w, car.h, '#e03131', false);
+}
+
+// Draw a car from above: body, roof, windshields, wheels, headlights.
+// down=true means the nose points down (oncoming traffic).
+function drawCar(x, y, w, h, color, down){
   ctx.save();
-  ctx.translate(car.x, car.y);
-  ctx.font = '76px serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('🏎️', 0, 30);
+  ctx.translate(x, y);
+  if (down) ctx.rotate(Math.PI);
+  const hw = w / 2, hh = h / 2;
+  // wheels
+  ctx.fillStyle = '#22282e';
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    ctx.beginPath();
+    ctx.roundRect(sx * hw - (sx > 0 ? 2 : 10), sy * (hh - 22) - 8, 12, 16, 4);
+    ctx.fill();
+  }
+  // body
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(-hw, -hh, w, h, 14);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.25)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // windshield (toward the nose, up)
+  ctx.fillStyle = '#bfe3f2';
+  ctx.beginPath();
+  ctx.roundRect(-hw + 9, -hh + 18, w - 18, 16, 5);
+  ctx.fill();
+  // roof
+  ctx.fillStyle = 'rgba(0,0,0,.18)';
+  ctx.beginPath();
+  ctx.roundRect(-hw + 8, -hh + 38, w - 16, 26, 6);
+  ctx.fill();
+  // rear window
+  ctx.fillStyle = '#bfe3f2';
+  ctx.beginPath();
+  ctx.roundRect(-hw + 10, hh - 28, w - 20, 11, 4);
+  ctx.fill();
+  // headlights
+  ctx.fillStyle = '#fff6bf';
+  ctx.beginPath();
+  ctx.roundRect(-hw + 6, -hh + 2, 13, 7, 3);
+  ctx.roundRect(hw - 19, -hh + 2, 13, 7, 3);
+  ctx.fill();
   ctx.restore();
 }
 
