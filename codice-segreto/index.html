@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Codice Segreto — Giochi per tutti</title>
+<meta name="description" content="Gioco di logica in italiano per ragazzi: indovina il codice segreto con gli indizi di colore. 3 livelli, gratis nel browser, senza scaricare nulla.">
+<style>
+  :root{
+    color-scheme: dark;
+    --ink:#eef6f5; --muted:#9fc4bf; --bg:#062e2c; --card:#0b3d3a; --card2:#0e4a46;
+    --green:#2ecc71; --yellow:#f5c542; --grey:#5b7370; --accent:#f59e0b; --red:#e05252;
+    --radius:20px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);min-height:100dvh;
+    background:
+      radial-gradient(700px 380px at 90% -5%, rgba(245,158,11,.22), transparent 60%),
+      radial-gradient(700px 420px at 0% 0%, rgba(46,204,113,.14), transparent 60%),
+      linear-gradient(180deg,#073b3a 0%,#062e2c 100%);
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:16px 14px calc(30px + env(safe-area-inset-bottom,0px))}
+  header{text-align:center}
+  h1{font-size:clamp(30px,7vw,46px);margin:.1em 0 0;line-height:1.05}
+  h1 .k{color:var(--accent)}
+  .sub{color:var(--muted);font-weight:600;margin:.4em 0 0;font-size:clamp(14px,3.6vw,17px)}
+  .back{display:inline-block;margin-top:10px;color:#ffd27a;font-weight:700;text-decoration:none}
+  .back:hover{text-decoration:underline}
+
+  /* Lucchetto disegnato in CSS: arco + corpo, nessun emoji */
+  .lock{width:92px;margin:16px auto 0}
+  .lock .arc{width:52px;height:42px;margin:0 auto;border:10px solid #c8d6d3;border-bottom:none;border-radius:52px 52px 0 0}
+  .lock .body{background:linear-gradient(180deg,#f5c542,#e09b1f);border-radius:14px;height:64px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+  .lock .hole{width:16px;height:16px;border-radius:50%;background:#5b3a05;box-shadow:0 14px 0 -2px #5b3a05}
+  .lock.open .arc{transform:translateX(10px) rotate(18deg);transform-origin:bottom right}
+  .lock.open .body{background:linear-gradient(180deg,#2ecc71,#1e9e57)}
+
+  .levels{display:flex;gap:10px;justify-content:center;margin:20px 0 6px;flex-wrap:wrap}
+  .level{border:3px solid #14524d;background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+  .level small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+  .level.sel{border-color:var(--accent);background:var(--card2)}
+
+  .scorebar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 4px;font-weight:700}
+  .chip{background:var(--card);border:2px solid #14524d;border-radius:999px;padding:7px 14px;font-size:15px}
+  .chip b{color:var(--accent)}
+
+  .stage{background:var(--card);border-radius:26px;box-shadow:0 14px 34px rgba(0,0,0,.3);padding:18px 14px 14px;margin-top:12px;text-align:center}
+  .legend{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:13.5px;color:var(--muted);font-weight:600;margin-bottom:12px}
+  .legend .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:5px}
+  .dot.g{background:var(--green)} .dot.y{background:var(--yellow)} .dot.n{background:var(--grey)}
+
+  .slots{display:flex;gap:8px;justify-content:center;margin:8px 0 4px;min-height:64px}
+  .slot{width:clamp(48px,13vw,62px);height:clamp(56px,15vw,72px);border-radius:14px;background:#052624;border:3px dashed #2a6b64;display:flex;align-items:center;justify-content:center;font-size:clamp(28px,8vw,40px);font-weight:900;color:var(--ink)}
+  .slot.filled{border-style:solid;border-color:var(--accent);animation:pop .25s ease}
+  @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+  .message{min-height:28px;font-size:clamp(15px,4.2vw,19px);font-weight:800;margin:8px 0 2px}
+  .message.win{color:var(--green)} .message.lose{color:var(--red)} .message.good{color:#ffd27a}
+
+  .pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:430px;margin:14px auto 6px}
+  .pad button{border:none;border-radius:14px;background:#eef6f5;color:#073b3a;font-family:inherit;font-size:24px;font-weight:900;padding:14px 0;cursor:pointer;box-shadow:0 4px 0 #9fc4bf}
+  .pad button:active{transform:translateY(3px);box-shadow:0 1px 0 #9fc4bf}
+  .pad button.used{opacity:.45}
+  .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  .btn{border:none;border-radius:999px;font-family:inherit;font-weight:900;font-size:16px;padding:12px 22px;cursor:pointer}
+  .btn.go{background:var(--accent);color:#3a2403;box-shadow:0 4px 0 #b97a08}
+  .btn.go:active{transform:translateY(3px);box-shadow:0 1px 0 #b97a08}
+  .btn.ghost{background:transparent;color:var(--ink);border:2px solid #2a6b64}
+  .btn:disabled{opacity:.45;cursor:default}
+
+  .history{margin-top:16px;text-align:left}
+  .history h2{font-size:16px;margin:0 0 8px;color:var(--muted);text-align:center}
+  .row{display:flex;align-items:center;gap:10px;justify-content:center;background:#052624;border-radius:14px;padding:8px 10px;margin-bottom:8px}
+  .row .num{color:var(--muted);font-weight:800;font-size:13px;min-width:26px;text-align:right}
+  .row .digits{display:flex;gap:5px}
+  .row .d{width:34px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff}
+  .d.g{background:var(--green);color:#04331a} .d.y{background:var(--yellow);color:#4a3503} .d.n{background:var(--grey)}
+  .row .fb{font-size:13px;color:var(--muted);font-weight:700}
+  .how{background:var(--card);border-radius:var(--radius);padding:14px 18px;margin-top:16px;color:var(--muted);font-size:15px;line-height:1.55}
+  .how b{color:var(--ink)}
+  footer{text-align:center;opacity:.85;margin-top:26px;font-size:.95rem}
+  footer a{color:#ffd27a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🔐 Codice <span class="k">Segreto</span></h1>
+    <p class="sub">Un gioco di logica per ragazzi (13–17 anni): scopri il codice nascosto usando solo gli indizi di colore!</p>
+    <a class="back" href="https://giochi.zyvraworld.com/">← Tutti i giochi</a>
+    <div class="lock" id="lock" aria-hidden="true"><div class="arc"></div><div class="body"><div class="hole"></div></div></div>
+  </header>
+
+  <div class="levels" role="group" aria-label="Livello">
+    <button class="level sel" data-level="facile">Facile<small>4 cifre diverse · 10 tentativi</small></button>
+    <button class="level" data-level="medio">Medio<small>4 cifre, anche ripetute · 10 tentativi</small></button>
+    <button class="level" data-level="difficile">Difficile<small>5 cifre, anche ripetute · 12 tentativi</small></button>
+  </div>
+
+  <div class="scorebar">
+    <span class="chip">Tentativi rimasti: <b id="left">10</b></span>
+    <span class="chip">Tempo: <b id="time">0:00</b></span>
+    <span class="chip">Punti: <b id="score">0</b></span>
+    <span class="chip">Record: <b id="best">—</b></span>
+  </div>
+
+  <section class="stage">
+    <div class="legend">
+      <span><span class="dot g"></span>Giusta al posto giusto</span>
+      <span><span class="dot y"></span>C'è, ma in un altro posto</span>
+      <span><span class="dot n"></span>Non c'è nel codice</span>
+    </div>
+    <div class="slots" id="slots" aria-label="Il tuo tentativo"></div>
+    <p class="message" id="message">Tocca le cifre qui sotto e premi «Prova il codice»!</p>
+    <div class="pad" id="pad" aria-label="Tastierino numerico"></div>
+    <div class="actions">
+      <button class="btn ghost" id="del">⌫ Cancella</button>
+      <button class="btn go" id="try">Prova il codice →</button>
+      <button class="btn ghost" id="new">↻ Nuova partita</button>
+    </div>
+    <div class="history" id="historyWrap" hidden>
+      <h2>I tuoi tentativi</h2>
+      <div id="history"></div>
+    </div>
+  </section>
+
+  <div class="how">
+    <b>Come si gioca:</b> il lucchetto nasconde un codice segreto. Componi un tentativo con il tastierino (o con la tastiera del computer) e premi «Prova il codice».
+    Ogni cifra si colora: <b>verde</b> = cifra giusta al posto giusto, <b>giallo</b> = la cifra c'è ma va in un'altra casella, <b>grigio</b> = quella cifra non fa parte del codice.
+    Usa la logica, elimina le possibilità e apri il lucchetto prima che finiscano i tentativi. Meno tentativi usi, più punti fai!
+  </div>
+
+  <footer>Un progetto <a href="https://www.zyvraworld.com/">Zyvra World</a> · Giochi per tutti 🎲</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var LEVELS = {
+    facile:   { len: 4, tries: 10, repeat: false, base: 400 },
+    medio:    { len: 4, tries: 10, repeat: true,  base: 600 },
+    difficile:{ len: 5, tries: 12, repeat: true,  base: 900 }
+  };
+  var level = "facile", secret = [], guess = [], left = 0, score = 0,
+      startTs = null, timer = null, over = false, usedCount = 0;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var slotsEl = $("slots"), padEl = $("pad"), msgEl = $("message"),
+      histEl = $("history"), histWrap = $("historyWrap"), lockEl = $("lock");
+
+  // Tastierino 0-9
+  for (var d = 1; d <= 9; d++) addKey(d);
+  addKey(0);
+  function addKey(n){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = n; b.dataset.digit = n;
+    b.setAttribute("aria-label", "Cifra " + n);
+    b.addEventListener("click", function(){ press(n); });
+    padEl.appendChild(b);
+  }
+
+  function fmtTime(s){
+    return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
+  }
+  function tick(){
+    if (!startTs || over) return;
+    $("time").textContent = fmtTime(Math.floor((Date.now()-startTs)/1000));
+  }
+  function bestKey(){ return "codice-segreto-best-" + level; }
+  function showBest(){
+    var b = localStorage.getItem(bestKey());
+    $("best").textContent = b ? b : "—";
+  }
+
+  function newGame(){
+    var L = LEVELS[level];
+    secret = [];
+    if (L.repeat){
+      for (var i = 0; i < L.len; i++) secret.push(Math.floor(Math.random()*10));
+    } else {
+      var pool = [0,1,2,3,4,5,6,7,8,9];
+      for (var j = 0; j < L.len; j++){
+        secret.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+      }
+    }
+    guess = []; left = L.tries; usedCount = 0; over = false;
+    startTs = Date.now();
+    clearInterval(timer); timer = setInterval(tick, 500); tick();
+    $("left").textContent = left;
+    histEl.innerHTML = ""; histWrap.hidden = true;
+    lockEl.classList.remove("open");
+    msgEl.className = "message"; msgEl.textContent = "Tocca le cifre qui sotto e premi «Prova il codice»!";
+    renderSlots();
+  }
+
+  function renderSlots(){
+    var L = LEVELS[level];
+    slotsEl.innerHTML = "";
+    for (var i = 0; i < L.len; i++){
+      var s = document.createElement("div");
+      s.className = "slot" + (guess[i] !== undefined ? " filled" : "");
+      s.textContent = guess[i] !== undefined ? guess[i] : "·";
+      slotsEl.appendChild(s);
+    }
+  }
+
+  function press(n){
+    if (over) return;
+    if (guess.length >= LEVELS[level].len) return;
+    guess.push(n); renderSlots();
+  }
+  function del(){
+    if (over) return;
+    guess.pop(); renderSlots();
+  }
+
+  function feedback(g){
+    // Ritorna array di 'g' (giusta), 'y' (presente), 'n' (assente), gestendo i duplicati
+    var L = LEVELS[level].len, res = new Array(L).fill("n"), rest = {};
+    var i, d;
+    for (i = 0; i < L; i++){
+      if (g[i] === secret[i]) res[i] = "g";
+      else { d = secret[i]; rest[d] = (rest[d]||0) + 1; }
+    }
+    for (i = 0; i < L; i++){
+      if (res[i] === "g") continue;
+      d = g[i];
+      if (rest[d] > 0){ res[i] = "y"; rest[d]--; }
+    }
+    return res;
+  }
+
+  function tryCode(){
+    if (over) return;
+    var L = LEVELS[level];
+    if (guess.length < L.len){
+      msgEl.className = "message good";
+      msgEl.textContent = "Il codice ha " + L.len + " cifre: completalo prima di provare!";
+      return;
+    }
+    var fb = feedback(guess), greens = fb.filter(function(x){return x==="g";}).length;
+    usedCount++; left--; $("left").textContent = left;
+    // Riga nella cronologia
+    histWrap.hidden = false;
+    var row = document.createElement("div"); row.className = "row";
+    var num = document.createElement("span"); num.className = "num"; num.textContent = usedCount + ".";
+    row.appendChild(num);
+    var digs = document.createElement("span"); digs.className = "digits";
+    guess.forEach(function(dgt, idx){
+      var cell = document.createElement("span");
+      cell.className = "d " + fb[idx]; cell.textContent = dgt;
+      digs.appendChild(cell);
+    });
+    row.appendChild(digs);
+    var txt = document.createElement("span"); txt.className = "fb";
+    txt.textContent = greens === L.len ? "Codice aperto!" : greens + " al posto giusto";
+    row.appendChild(txt);
+    histEl.prepend(row);
+
+    if (greens === L.len){
+      over = true; clearInterval(timer);
+      var secs = Math.floor((Date.now()-startTs)/1000);
+      score = Math.max(50, L.base + left*60 - secs*2);
+      $("score").textContent = score;
+      lockEl.classList.add("open");
+      var prev = parseInt(localStorage.getItem(bestKey()) || "0", 10);
+      if (score > prev){ localStorage.setItem(bestKey(), String(score)); showBest(); }
+      msgEl.className = "message win";
+      msgEl.textContent = "🎉 Bravo! Hai aperto il lucchetto in " + usedCount + (usedCount===1 ? " tentativo" : " tentativi") + " e " + fmtTime(secs) + "! Codice: " + secret.join("");
+      guess = []; renderSlots(); return;
+    }
+    if (left <= 0){
+      over = true; clearInterval(timer);
+      msgEl.className = "message lose";
+      msgEl.textContent = "Tentativi finiti! Il codice segreto era " + secret.join("") + ". Premi «Nuova partita» e riprova!";
+      guess = []; renderSlots(); return;
+    }
+    msgEl.className = "message good";
+    msgEl.textContent = greens > 0
+      ? "Ci sei quasi: " + greens + (greens===1 ? " cifra è" : " cifre sono") + " al posto giusto. Tentativi rimasti: " + left + "."
+      : "Nessuna cifra al posto giusto: usa i colori per ragionare! Tentativi rimasti: " + left + ".";
+    guess = []; renderSlots();
+  }
+
+  $("del").addEventListener("click", del);
+  $("try").addEventListener("click", tryCode);
+  $("new").addEventListener("click", newGame);
+  document.querySelectorAll(".level").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.querySelectorAll(".level").forEach(function(x){ x.classList.remove("sel"); });
+      b.classList.add("sel"); level = b.dataset.level; showBest(); newGame();
+    });
+  });
+  document.addEventListener("keydown", function(e){
+    if (/^[0-9]$/.test(e.key)) press(parseInt(e.key,10));
+    else if (e.key === "Backspace") del();
+    else if (e.key === "Enter") tryCode();
+  });
+
+  showBest();
+  newGame();
+})();
+</script>
+</body>
+</html>
