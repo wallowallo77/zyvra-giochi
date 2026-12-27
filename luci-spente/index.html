@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Luci spente — Gioco di logica</title>
+<meta name="description" content="Gioco di logica gratuito per ragazzi di 13–17 anni: spegni tutte le luci della griglia nel minor numero di mosse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --panel:#ffffff; --ink:#26355e; --ink-soft:#5a6b96; --line:#e3ecfa;
+    --pink:#ff5f9e; --pink-dark:#e63e82; --blue:#2f8ff0; --blue-dark:#1b6fc4;
+    --yellow:#ffc93c;
+    --shadow:0 10px 0 rgba(6,40,38,.18), 0 18px 34px rgba(6,40,38,.25);
+    --btn-shadow:0 6px 0 rgba(6,40,38,.22);
+    --tile-off:#2b3a67; --tile-off-edge:#1c2747;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --panel:#232c52; --ink:#f2f5ff; --ink-soft:#b9c4e8; --line:#39457a;
+      --shadow:0 10px 0 rgba(0,0,0,.25), 0 18px 34px rgba(0,0,0,.4); --btn-shadow:0 6px 0 rgba(0,0,0,.35);
+      --tile-off:#171f3d; --tile-off-edge:#0d1226; }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0}
+  body{
+    font-family:"Baloo 2","Nunito",system-ui,sans-serif; color:var(--ink);
+    min-height:100svh; overflow-x:hidden;
+    background:linear-gradient(160deg,#063b3a,#0a5c57 55%,#f59e0b 160%);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),20px);
+  }
+  main{position:relative; z-index:1; max-width:880px; margin:0 auto; padding:18px 16px 40px}
+  .hidden{display:none !important}
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:52px}
+  .age-badge{background:var(--panel); color:var(--ink); font-weight:800; font-size:15px; white-space:nowrap;
+    padding:8px 16px; border-radius:999px; box-shadow:var(--btn-shadow); display:inline-flex; gap:7px; align-items:center}
+  .icon-btn{width:52px;height:52px;border:none;border-radius:50%;background:var(--panel);color:var(--ink);
+    font-size:24px;cursor:pointer;box-shadow:var(--btn-shadow);display:grid;place-items:center;font-family:inherit}
+  .icon-btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(6,40,38,.22)}
+  button:focus-visible{outline:4px solid var(--yellow); outline-offset:3px}
+
+  .hero{text-align:center; padding-top:6px}
+  .hero h1{font-size:clamp(38px,8.5vw,62px); line-height:1.02; margin:8px 0 2px; font-weight:800;
+    color:#fff; text-shadow:0 3px 0 rgba(6,40,38,.3),0 8px 24px rgba(6,40,38,.35)}
+  .hero h1 .w-yellow{color:#ffe98a}
+  .hero p.sub{margin:4px auto 0; max-width:560px; font-size:clamp(17px,4.4vw,21px); font-weight:700;
+    color:#fff; text-shadow:0 2px 8px rgba(6,40,38,.5)}
+
+  .panel{background:var(--panel); border-radius:30px; box-shadow:var(--shadow); padding:20px 18px 22px; margin-top:16px}
+  .panel h2{margin:0 0 4px; font-size:24px; text-align:center}
+  .panel .hint{text-align:center; color:var(--ink-soft); font-weight:700; margin:0 0 16px; font-size:16px; line-height:1.4}
+  .levels{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+  @media (max-width:640px){.levels{grid-template-columns:1fr}}
+  .level-card{border:3px solid var(--line); background:var(--panel); color:var(--ink); border-radius:24px;
+    padding:18px 14px 14px; cursor:pointer; font-family:inherit; text-align:center;
+    box-shadow:0 5px 0 var(--line); transition:transform .15s ease; min-height:44px}
+  .level-card:hover{transform:translateY(-3px) rotate(-.5deg)}
+  .level-card:active{transform:translateY(3px); box-shadow:0 1px 0 var(--line)}
+  .level-card .lv-grid{display:grid; gap:3px; width:54px; margin:0 auto}
+  .level-card .lv-grid i{border-radius:4px; aspect-ratio:1/1; background:var(--tile-off)}
+  .level-card .lv-grid i.on{background:radial-gradient(circle at 40% 38%,#fff3b0,#ffc93c 72%); box-shadow:0 0 8px rgba(255,201,60,.8)}
+  .level-card .lv-num{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-top:10px}
+  .level-card .lv-name{font-size:23px;font-weight:800;line-height:1.1;margin:2px 0}
+  .level-card .lv-desc{font-size:15px;font-weight:700;color:var(--ink-soft);line-height:1.25}
+  .level-card .lv-best{font-size:14px;font-weight:800;color:var(--ink-soft);min-height:20px;margin-top:6px}
+
+  /* ---------- game ---------- */
+  .game-head{display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap}
+  .stat-badge{background:var(--panel); color:var(--ink); font-weight:800; font-size:16px; white-space:nowrap;
+    padding:8px 16px; border-radius:999px; box-shadow:var(--btn-shadow); display:inline-flex; gap:6px; align-items:center}
+  .stat-badge.goal{background:var(--yellow); color:#7a5200}
+  .spacer{flex:1}
+  .board-wrap{display:flex; justify-content:center; margin-top:18px}
+  .board{display:grid; gap:clamp(7px,2vw,12px); padding:clamp(12px,3vw,20px);
+    background:var(--panel); border-radius:30px; box-shadow:var(--shadow)}
+  .tile{border:none; cursor:pointer; border-radius:22%; aspect-ratio:1/1; padding:0;
+    width:clamp(52px,15.5vw,84px); font-family:inherit;
+    background:var(--tile-off); box-shadow:0 5px 0 var(--tile-off-edge);
+    transition:background .18s ease, box-shadow .18s ease, transform .1s ease}
+  .tile:active{transform:scale(.93)}
+  .tile.on{background:radial-gradient(circle at 40% 36%,#fff6bf,#ffc93c 68%,#f5a301);
+    box-shadow:0 5px 0 #c47f02, 0 0 22px rgba(255,201,60,.75)}
+  .controls{display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:20px}
+  .ctl-btn{border:3px solid var(--line); background:var(--panel); color:var(--ink); border-radius:999px;
+    padding:12px 24px; font-family:inherit; font-size:18px; font-weight:800; cursor:pointer; min-height:54px;
+    box-shadow:0 4px 0 var(--line)}
+  .ctl-btn:active{transform:translateY(3px); box-shadow:0 1px 0 var(--line)}
+  .ctl-btn.primary{border:none; color:#fff; background:var(--blue); box-shadow:0 5px 0 var(--blue-dark)}
+  .win-box{text-align:center; margin:18px auto 0; max-width:560px; background:var(--panel);
+    border-radius:30px; box-shadow:var(--shadow); padding:18px 16px 20px}
+  .win-box .big{font-size:clamp(26px,6.4vw,38px); font-weight:800; margin:2px 0}
+  .win-box p{font-size:18px; font-weight:700; color:var(--ink-soft); margin:4px 0}
+  .win-box .big-stars{font-size:56px; letter-spacing:8px; color:#d8e2f5; margin:2px 0}
+  .win-box .big-stars .on{color:var(--yellow); text-shadow:0 4px 0 rgba(38,53,94,.15);
+    display:inline-block; animation:starPop .6s cubic-bezier(.34,1.8,.64,1) backwards}
+  @keyframes starPop{from{transform:scale(0) rotate(-40deg)}to{transform:scale(1) rotate(0)}}
+  .howto{max-width:560px; margin:16px auto 0; text-align:center; color:#fff; font-weight:700;
+    font-size:16px; line-height:1.45; text-shadow:0 2px 6px rgba(6,40,38,.55)}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <span class="age-badge">🧠 13–17 anni</span>
+    <button class="icon-btn" id="soundBtn" aria-label="Suono acceso. Tocca per spegnere il suono" aria-pressed="true">🔊</button>
+  </div>
+
+  <!-- ============ START ============ -->
+  <section id="startScreen">
+    <div class="hero">
+      <h1>Luci <span class="w-yellow">spente</span> 💡</h1>
+      <p class="sub">Il rompicapo delle luci: toccane una e cambiano anche le vicine. Riesci a spegnerle tutte?</p>
+    </div>
+    <div class="panel">
+      <h2>Scegli la griglia 🔦</h2>
+      <p class="hint">Ogni tocco accende o spegne la luce toccata e quelle sopra, sotto, a destra e a sinistra. Obiettivo: tutto buio, nel minor numero di mosse!</p>
+      <div class="levels" id="levelList"></div>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="gameScreen" class="hidden" aria-label="Gioco">
+    <div class="game-head">
+      <button class="icon-btn" id="homeBtn" aria-label="Torna ai livelli">🏠</button>
+      <span class="stat-badge" id="movesBadge">Mosse: 0</span>
+      <span class="stat-badge goal" id="goalBadge">🎯 Obiettivo: ≤ 4</span>
+      <span class="spacer"></span>
+      <span class="age-badge" id="levelBadge">Facile</span>
+    </div>
+    <div class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="Griglia delle luci"></div>
+    </div>
+    <div class="win-box hidden" id="winBox">
+      <div class="big" id="winTitle">Tutte spente! 🌙</div>
+      <div class="big-stars" id="winStars" aria-label=""></div>
+      <p id="winText"></p>
+    </div>
+    <div class="controls">
+      <button class="ctl-btn" id="resetBtn">↩️ Ricomincia</button>
+      <button class="ctl-btn primary" id="newBtn">🎲 Nuova partita</button>
+      <button class="ctl-btn" id="levelsBtn">🔦 Tutti i livelli</button>
+    </div>
+    <p class="howto">Tocca una luce per cambiarla insieme alle sue vicine (sopra, sotto, destra, sinistra). La partita è sempre risolvibile: è stata mescolata partendo da tutte spente!</p>
+    <p class="sr-only" id="srStatus" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var LEVELS = [
+    {n:1, name:"Facile",   size:3, presses:4,  desc:"Griglia 3×3 per imparare il trucco."},
+    {n:2, name:"Medio",    size:4, presses:7,  desc:"Griglia 4×4: serve un piano."},
+    {n:3, name:"Difficile",size:5, presses:10, desc:"Griglia 5×5: solo per menti luminose!"}
+  ];
+  function $(id){ return document.getElementById(id); }
+
+  /* ---------------- sound ---------------- */
+  var soundOn = true, audioCtx = null;
+  function tone(freq,delay,dur,type,vol){
+    if(!soundOn) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + delay;
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type||"sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(vol||0.16,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t+dur+0.05);
+    }catch(e){}
+  }
+  function sndTap(on){ tone(on?660:440, 0, 0.12, "triangle", 0.14); }
+  function sndWin(){ [523,659,784,1047,784,1047,1319].forEach(function(f,i){ tone(f,i*0.13,0.4,"triangle",0.18); }); }
+
+  /* ---------------- best (local) ---------------- */
+  var best = {};
+  try{ best = JSON.parse(localStorage.getItem("luciSpenteBest")||"{}"); }catch(e){ best = {}; }
+  function saveBest(){ try{ localStorage.setItem("luciSpenteBest", JSON.stringify(best)); }catch(e){} }
+
+  /* ---------------- state ---------------- */
+  var level = null, size = 3, board = [], initial = [], moves = 0, won = false;
+
+  function miniGrid(size, lit){
+    var html = '<span class="lv-grid" style="grid-template-columns:repeat('+size+',1fr)" aria-hidden="true">';
+    for(var i=0;i<size*size;i++) html += '<i class="'+(lit.indexOf(i)>=0?"on":"")+'"></i>';
+    return html + '</span>';
+  }
+  function renderLevels(){
+    var html = "";
+    LEVELS.forEach(function(lv){
+      var demoLit = lv.n===1 ? [0,1,3,4] : (lv.n===2 ? [1,2,5,6,9,10] : [2,6,7,8,12,16,17,18,22]);
+      var b = best[lv.n];
+      html += '<button class="level-card" data-level="'+lv.n+'" aria-label="Livello '+lv.name+': '+lv.desc+'">'
+        + miniGrid(lv.size, demoLit)
+        + '<span class="lv-num" style="display:block">Livello '+lv.n+'</span>'
+        + '<span class="lv-name" style="display:block">'+lv.name+'</span>'
+        + '<span class="lv-desc" style="display:block">'+lv.desc+'</span>'
+        + '<span class="lv-best" style="display:block">'+(b ? "🏆 Record: " + b + " mosse" : "")+'</span>'
+        + '</button>';
+    });
+    $("levelList").innerHTML = html;
+    var cards = $("levelList").querySelectorAll(".level-card");
+    for(var i=0;i<cards.length;i++){
+      cards[i].addEventListener("click", function(){
+        startLevel(parseInt(this.getAttribute("data-level"),10));
+      });
+    }
+  }
+
+  function show(screen){
+    ["startScreen","gameScreen"].forEach(function(id){
+      $(id).classList.toggle("hidden", id!==screen);
+    });
+    window.scrollTo(0,0);
+  }
+
+  function toggle(b, idx){
+    var x = idx % size, y = Math.floor(idx / size);
+    b[idx] = !b[idx];
+    if(x>0) b[idx-1] = !b[idx-1];
+    if(x<size-1) b[idx+1] = !b[idx+1];
+    if(y>0) b[idx-size] = !b[idx-size];
+    if(y<size-1) b[idx+size] = !b[idx+size];
+  }
+  function litCount(b){ return b.filter(Boolean).length; }
+
+  function newBoard(){
+    var tries = 0;
+    do{
+      board = [];
+      for(var i=0;i<size*size;i++) board.push(false);
+      for(var p=0;p<level.presses;p++){
+        toggle(board, Math.floor(Math.random()*size*size));
+      }
+      tries++;
+    }while((litCount(board) < size || litCount(board)===0) && tries<60);
+    initial = board.slice();
+    moves = 0; won = false;
+  }
+
+  function startLevel(n){
+    level = LEVELS[n-1]; size = level.size;
+    $("levelBadge").textContent = level.name + " · " + size + "×" + size;
+    $("goalBadge").textContent = "🎯 Obiettivo: ≤ " + level.presses + " mosse";
+    newBoard();
+    show("gameScreen");
+    render();
+  }
+
+  function render(){
+    $("movesBadge").textContent = "Mosse: " + moves;
+    $("winBox").classList.toggle("hidden", !won);
+    var box = $("board");
+    box.style.gridTemplateColumns = "repeat(" + size + ", 1fr)";
+    box.innerHTML = "";
+    board.forEach(function(on, idx){
+      var b = document.createElement("button");
+      b.className = "tile" + (on ? " on" : "");
+      b.setAttribute("role","gridcell");
+      b.setAttribute("aria-label", "Luce riga " + (Math.floor(idx/size)+1) + ", colonna " + ((idx%size)+1) + ": " + (on ? "accesa" : "spenta"));
+      b.disabled = won;
+      b.addEventListener("click", function(){ press(idx); });
+      box.appendChild(b);
+    });
+    $("srStatus").textContent = "Mosse: " + moves + ". Luci ancora accese: " + litCount(board) + ".";
+  }
+
+  function press(idx){
+    if(won) return;
+    toggle(board, idx);
+    moves++;
+    sndTap(board[idx]);
+    if(litCount(board)===0){
+      won = true;
+      var stars = moves<=level.presses ? 3 : (moves<=Math.ceil(level.presses*1.8) ? 2 : 1);
+      var prev = best[level.n];
+      if(!prev || moves < prev){ best[level.n] = moves; saveBest(); }
+      var sh = "";
+      for(var i=1;i<=3;i++)
+        sh += '<span class="'+(i<=stars?"on":"")+'" style="animation-delay:'+(0.25*i)+'s">★</span>';
+      $("winStars").innerHTML = sh;
+      $("winStars").setAttribute("aria-label", stars + " stelle su 3");
+      $("winText").textContent = "Hai spento tutto in " + moves + " mosse (obiettivo: " + level.presses + ")."
+        + (best[level.n]===moves ? " Nuovo record! 🏆" : " Record del livello: " + best[level.n] + " mosse.");
+      sndWin();
+      renderLevels();
+    }
+    render();
+  }
+
+  /* ---------------- controls ---------------- */
+  $("resetBtn").addEventListener("click", function(){
+    board = initial.slice(); moves = 0; won = false; render();
+  });
+  $("newBtn").addEventListener("click", function(){ newBoard(); render(); });
+  $("levelsBtn").addEventListener("click", function(){ renderLevels(); show("startScreen"); });
+  $("homeBtn").addEventListener("click", function(){ renderLevels(); show("startScreen"); });
+  $("soundBtn").addEventListener("click", function(){
+    soundOn = !soundOn;
+    this.textContent = soundOn ? "🔊" : "🔇";
+    this.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    this.setAttribute("aria-label", soundOn
+      ? "Suono acceso. Tocca per spegnere il suono"
+      : "Suono spento. Tocca per accendere il suono");
+    if(soundOn) tone(784,0,0.25,"triangle",0.15);
+  });
+
+  renderLevels();
+})();
+</script>
+</body>
+</html>
