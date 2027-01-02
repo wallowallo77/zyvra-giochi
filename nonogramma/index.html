@@ -25,14 +25,14 @@
   .clue{font-size:.68rem;font-weight:700;color:#0a5c57;line-height:1.15;white-space:pre-line}
   .clueTop{vertical-align:bottom!important;padding-bottom:3px!important;min-width:var(--cell)}
   .clueLeft{text-align:right!important;padding-right:5px!important;white-space:nowrap}
-  .clue.done{color:#b9c9c6;text-decoration:line-through}
+  .clue.done{color:#5b8a85;text-decoration:line-through}
   td.cell{width:var(--cell);height:var(--cell);background:#fff;border:1px solid #c3d4d1;cursor:pointer}
   td.cell.br{border-right:2px solid #0a5c57}
   td.cell.bb{border-bottom:2px solid #0a5c57}
   td.cell.filled{background:#0a5c57}
   td.cell.marked{background:#fdf3e0;color:#d97706;font-size:calc(var(--cell)*.55);line-height:1}
   td.cell.err{background:#f8d7d7!important}
-  :root{--cell:min(8.2vw,34px)}
+  :root{--cell:min(7.4vw,32px)}
   .actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
   .actions button.on,.actions button:active{background:#0a5c57;color:#fff}
   #msg{text-align:center;min-height:1.5em;font-weight:700;color:#075e59;margin:12px 0 0;line-height:1.45}
@@ -70,8 +70,8 @@
 
     <div class="actions">
       <button type="button" id="checkBtn">✔ Controlla</button>
-      <button type="button" id="hintBtn">💡 Aiuto (1 casella)</button>
-      <button type="button" id="resetBtn">↺ Ricomincia</button>
+      <button type="button" id="hintBtn">💡 Aiuto (3 rimasti)</button>
+      <button type="button" id="resetBtn">Ricomincia</button>
     </div>
 
     <p id="msg" aria-live="polite"></p>
@@ -137,6 +137,10 @@ function build(){
   var p=PUZZLES[lv];
   grid=[]; for(var r=0;r<N;r++){ grid.push([]); for(var c=0;c<N;c++) grid[r].push(0); }
   seconds=0; hints=3; won=false;
+  mode="fill";
+  document.getElementById("modeFill").classList.add("on");
+  document.getElementById("modeMark").classList.remove("on");
+  document.getElementById("hintBtn").textContent="💡 Aiuto ("+hints+" rimasti)";
   document.getElementById("time").textContent="0:00";
   document.getElementById("msg").textContent=""; document.getElementById("msg").className="";
   var total=0; p.rows.forEach(function(row){ total+=(row.match(/X/g)||[]).length; });
@@ -146,7 +150,7 @@ function build(){
   for(var c2=0;c2<N;c2++){ html+='<th class="clue clueTop" data-col="'+c2+'">'+colClues(p,c2).join("\n")+"</th>"; }
   html+="</tr>";
   for(var r2=0;r2<N;r2++){
-    html+='<tr><th class="clue clueLeft" data-row="'+r2+'">'+rowClues(p,r2).join(" ")+"</th>";
+    html+='<tr><th class="clue clueLeft" data-row="'+r2+'">'+rowClues(p,r2).join("&nbsp;&nbsp;")+"</th>";
     for(var c3=0;c3<N;c3++){
       var cls="cell"+(((c3+1)%5===0&&c3<N-1)?" br":"")+(((r2+1)%5===0&&r2<N-1)?" bb":"");
       html+='<td class="'+cls+'" data-r="'+r2+'" data-c="'+c3+'"></td>';
@@ -171,12 +175,14 @@ function refreshClues(){
   var p=PUZZLES[lv];
   for(var r=0;r<N;r++){
     var th=board.querySelector('th[data-row="'+r+'"]');
-    if(th) th.classList.toggle("done", lineDone(grid[r], rowClues(p,r)));
+    var rc=rowClues(p,r);
+    if(th) th.classList.toggle("done", !(rc.length===1&&rc[0]===0) && lineDone(grid[r], rc));
   }
   for(var c=0;c<N;c++){
     var col=[]; for(var r2=0;r2<N;r2++) col.push(grid[r2][c]);
     var th2=board.querySelector('th[data-col="'+c+'"]');
-    if(th2) th2.classList.toggle("done", lineDone(col, colClues(p,c)));
+    var cc=colClues(p,c);
+    if(th2) th2.classList.toggle("done", !(cc.length===1&&cc[0]===0) && lineDone(col, cc));
   }
 }
 function paint(td){
@@ -257,7 +263,6 @@ document.getElementById("hintBtn").addEventListener("click",function(){
 });
 document.getElementById("resetBtn").addEventListener("click",function(){
   build();
-  document.getElementById("hintBtn").textContent="💡 Aiuto (1 casella)";
   document.getElementById("msg").textContent="Griglia pulita: si ricomincia!";
 });
 document.getElementById("modeFill").addEventListener("click",function(){ mode="fill"; this.classList.add("on"); document.getElementById("modeMark").classList.remove("on"); });
@@ -266,7 +271,6 @@ document.querySelectorAll(".levels button").forEach(function(b){
   b.addEventListener("click",function(){
     document.querySelectorAll(".levels button").forEach(function(x){ x.classList.remove("on"); });
     b.classList.add("on"); lv=+b.dataset.lv;
-    document.getElementById("hintBtn").textContent="💡 Aiuto (1 casella)";
     build();
   });
 });
