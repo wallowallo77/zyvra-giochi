@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nonogramma — L'immagine nascosta · Zyvra World</title>
+<meta name="description" content="Nonogramma gratuito in italiano: usa gli indizi numerici, colora le caselle giuste e scopri l'immagine nascosta. 3 disegni, timer e progressi.">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(160deg,#063b3a,#0a5c57 55%,#f59e0b 170%);color:#123;min-height:100vh}
+  main{max-width:560px;margin:0 auto;padding:22px 12px 48px}
+  .panel{background:rgba(255,255,255,.97);border-radius:20px;padding:20px 16px 24px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+  h1{margin:.1em 0 .15em;font-size:1.65rem;color:#075e59;text-align:center}
+  .intro{text-align:center;color:#445;line-height:1.5;margin:.2em 0 14px;font-size:.97rem}
+  .levels{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+  .levels button,.modes button,.actions button{border:2px solid #0a5c57;background:#fff;color:#075e59;font-weight:700;border-radius:999px;padding:8px 14px;font-size:.95rem;cursor:pointer}
+  .levels button.on{background:#0a5c57;color:#fff}
+  .modes{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+  .modes button.on{background:#f59e0b;border-color:#f59e0b;color:#fff}
+  .stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;font-size:.92rem}
+  .stats span{background:#e6f4f2;border-radius:999px;padding:5px 12px;font-weight:600;color:#075e59}
+  #boardWrap{display:flex;justify-content:center;overflow-x:auto;padding-bottom:4px}
+  table#board{border-collapse:collapse;user-select:none;touch-action:none}
+  #board td,#board th{padding:0;text-align:center;vertical-align:middle}
+  .clue{font-size:.68rem;font-weight:700;color:#0a5c57;line-height:1.15;white-space:pre-line}
+  .clueTop{vertical-align:bottom!important;padding-bottom:3px!important;min-width:var(--cell)}
+  .clueLeft{text-align:right!important;padding-right:5px!important;white-space:nowrap}
+  .clue.done{color:#b9c9c6;text-decoration:line-through}
+  td.cell{width:var(--cell);height:var(--cell);background:#fff;border:1px solid #c3d4d1;cursor:pointer}
+  td.cell.br{border-right:2px solid #0a5c57}
+  td.cell.bb{border-bottom:2px solid #0a5c57}
+  td.cell.filled{background:#0a5c57}
+  td.cell.marked{background:#fdf3e0;color:#d97706;font-size:calc(var(--cell)*.55);line-height:1}
+  td.cell.err{background:#f8d7d7!important}
+  :root{--cell:min(8.2vw,34px)}
+  .actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .actions button.on,.actions button:active{background:#0a5c57;color:#fff}
+  #msg{text-align:center;min-height:1.5em;font-weight:700;color:#075e59;margin:12px 0 0;line-height:1.45}
+  #msg.win{color:#b45309;font-size:1.12rem}
+  .howto{margin-top:16px;background:#e6f4f2;border-radius:14px;padding:12px 14px;color:#334;line-height:1.55;font-size:.93rem}
+  .howto b{color:#075e59}
+  footer{text-align:center;margin-top:18px}
+  footer a{color:#ffd27a;font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="panel">
+    <h1>🧩 Nonogramma</h1>
+    <p class="intro"><b>L'immagine nascosta.</b> I numeri ai bordi dicono quante caselle colorate ci sono in fila in ogni riga e colonna. Colora le caselle giuste e scopri il disegno!</p>
+
+    <div class="levels" role="group" aria-label="Scegli il disegno">
+      <button type="button" data-lv="0" class="on">Disegno 1</button>
+      <button type="button" data-lv="1">Disegno 2</button>
+      <button type="button" data-lv="2">Disegno 3</button>
+    </div>
+
+    <div class="stats">
+      <span>⏱️ Tempo: <b id="time">0:00</b></span>
+      <span>🎨 Colorate: <b id="count">0</b>/<b id="total">0</b></span>
+      <span>🏆 Completati: <b id="done">0</b>/3</span>
+    </div>
+
+    <div class="modes" role="group" aria-label="Modalità">
+      <button type="button" id="modeFill" class="on">🖌️ Colora</button>
+      <button type="button" id="modeMark">✖ Segna vuoto</button>
+    </div>
+
+    <div id="boardWrap"><table id="board" aria-label="Griglia del nonogramma"></table></div>
+
+    <div class="actions">
+      <button type="button" id="checkBtn">✔ Controlla</button>
+      <button type="button" id="hintBtn">💡 Aiuto (1 casella)</button>
+      <button type="button" id="resetBtn">↺ Ricomincia</button>
+    </div>
+
+    <p id="msg" aria-live="polite"></p>
+
+    <div class="howto">
+      <b>Come si gioca:</b> un indizio come «3 1» significa: in quella riga c'è un gruppo di 3 caselle colorate, poi almeno una casella vuota, poi 1 casella colorata. Tocca una casella per colorarla (o trascina il dito per colorarne tante). Con «Segna vuoto» metti una ✖ sulle caselle che sei sicuro siano vuote. Quando il disegno è completo, il gioco te lo dice da solo!
+    </div>
+  </div>
+  <footer><a href="https://giochi.zyvraworld.com/">← Tutti i giochi di Zyvra World</a></footer>
+</main>
+<script>
+"use strict";
+var PUZZLES=[
+ {name:"un cuore",rows:[
+"..........",
+".XX....XX.",
+"XXXX..XXXX",
+"XXXXXXXXXX",
+"XXXXXXXXXX",
+".XXXXXXXX.",
+"..XXXXXX..",
+"...XXXX...",
+"....XX....",
+".........."]},
+ {name:"una casa",rows:[
+"..........",
+"....XX....",
+"...XXXX...",
+"..XXXXXX..",
+".XXXXXXXX.",
+"..XXXXXX..",
+"..XX..XX..",
+"..XX..XX..",
+"..XXXXXX..",
+".........."]},
+ {name:"una barca a vela",rows:[
+".....X....",
+".....XX...",
+".....XXX..",
+".....XXXX.",
+".....X....",
+"..........",
+".XXXXXXXX.",
+"..XXXXXX..",
+"...XXXX...",
+".........."]}
+];
+var N=10, lv=0, grid=[], mode="fill", seconds=0, timer=null, hints=3, won=false;
+var completed={};
+try{ completed=JSON.parse(localStorage.getItem("nonogramma-completati")||"{}"); }catch(e){ completed={}; }
+
+function cluesFor(line){
+  var out=[],run=0;
+  for(var i=0;i<line.length;i++){ if(line[i]){run++;} else if(run){out.push(run);run=0;} }
+  if(run)out.push(run);
+  return out.length?out:[0];
+}
+function rowClues(p,r){ return cluesFor(p.rows[r].split("").map(function(c){return c==="X";})); }
+function colClues(p,c){ var col=[]; for(var r=0;r<N;r++) col.push(p.rows[r][c]==="X"); return cluesFor(col); }
+
+var board=document.getElementById("board");
+function build(){
+  var p=PUZZLES[lv];
+  grid=[]; for(var r=0;r<N;r++){ grid.push([]); for(var c=0;c<N;c++) grid[r].push(0); }
+  seconds=0; hints=3; won=false;
+  document.getElementById("time").textContent="0:00";
+  document.getElementById("msg").textContent=""; document.getElementById("msg").className="";
+  var total=0; p.rows.forEach(function(row){ total+=(row.match(/X/g)||[]).length; });
+  document.getElementById("total").textContent=total;
+  document.getElementById("done").textContent=Object.keys(completed).length;
+  var html="<tr><th></th>";
+  for(var c2=0;c2<N;c2++){ html+='<th class="clue clueTop" data-col="'+c2+'">'+colClues(p,c2).join("\n")+"</th>"; }
+  html+="</tr>";
+  for(var r2=0;r2<N;r2++){
+    html+='<tr><th class="clue clueLeft" data-row="'+r2+'">'+rowClues(p,r2).join(" ")+"</th>";
+    for(var c3=0;c3<N;c3++){
+      var cls="cell"+(((c3+1)%5===0&&c3<N-1)?" br":"")+(((r2+1)%5===0&&r2<N-1)?" bb":"");
+      html+='<td class="'+cls+'" data-r="'+r2+'" data-c="'+c3+'"></td>';
+    }
+    html+="</tr>";
+  }
+  board.innerHTML=html;
+  updateCount(); refreshClues();
+  clearInterval(timer);
+  timer=setInterval(function(){ if(!won){ seconds++; var m=Math.floor(seconds/60),s=seconds%60; document.getElementById("time").textContent=m+":"+(s<10?"0":"")+s; } },1000);
+}
+function cellEl(r,c){ return board.querySelector('td[data-r="'+r+'"][data-c="'+c+'"]'); }
+function updateCount(){
+  var n=0; for(var r=0;r<N;r++) for(var c=0;c<N;c++) if(grid[r][c]===1) n++;
+  document.getElementById("count").textContent=n;
+}
+function lineDone(cells, clues){
+  var got=cluesFor(cells.map(function(v){return v===1;}));
+  return got.join(",")===clues.join(",");
+}
+function refreshClues(){
+  var p=PUZZLES[lv];
+  for(var r=0;r<N;r++){
+    var th=board.querySelector('th[data-row="'+r+'"]');
+    if(th) th.classList.toggle("done", lineDone(grid[r], rowClues(p,r)));
+  }
+  for(var c=0;c<N;c++){
+    var col=[]; for(var r2=0;r2<N;r2++) col.push(grid[r2][c]);
+    var th2=board.querySelector('th[data-col="'+c+'"]');
+    if(th2) th2.classList.toggle("done", lineDone(col, colClues(p,c)));
+  }
+}
+function paint(td){
+  if(won||!td) return;
+  var r=+td.dataset.r, c=+td.dataset.c;
+  if(mode==="fill"){
+    grid[r][c]= grid[r][c]===1?0:1;
+    td.classList.toggle("filled", grid[r][c]===1);
+    td.classList.remove("marked","err"); td.textContent="";
+    paintValue=grid[r][c];
+  }else{
+    grid[r][c]= grid[r][c]===2?0:2;
+    td.classList.toggle("marked", grid[r][c]===2);
+    td.classList.remove("filled","err");
+    td.textContent= grid[r][c]===2?"✖":"";
+    paintValue=grid[r][c];
+  }
+  updateCount(); refreshClues(); checkWin();
+}
+var painting=false, paintValue=null;
+board.addEventListener("pointerdown",function(e){
+  var td=e.target.closest("td.cell"); if(!td) return;
+  e.preventDefault(); painting=true; paint(td);
+  board.setPointerCapture && e.target.setPointerCapture && null;
+});
+board.addEventListener("pointerover",function(e){
+  if(!painting) return;
+  var td=e.target.closest("td.cell"); if(!td) return;
+  var r=+td.dataset.r, c=+td.dataset.c;
+  if(grid[r][c]!==paintValue){
+    if(mode==="fill" && paintValue!==2){ grid[r][c]=paintValue; td.classList.toggle("filled",paintValue===1); td.classList.remove("marked","err"); td.textContent=""; }
+    else if(mode==="mark" && paintValue!==1){ grid[r][c]=paintValue; td.classList.toggle("marked",paintValue===2); td.classList.remove("filled","err"); td.textContent=paintValue===2?"✖":""; }
+    updateCount(); refreshClues(); checkWin();
+  }
+});
+window.addEventListener("pointerup",function(){ painting=false; paintValue=null; });
+board.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+
+function checkWin(){
+  var p=PUZZLES[lv];
+  for(var r=0;r<N;r++) for(var c=0;c<N;c++){
+    if((p.rows[r][c]==="X") !== (grid[r][c]===1)) return;
+  }
+  won=true; clearInterval(timer);
+  completed[lv]=true;
+  try{ localStorage.setItem("nonogramma-completati", JSON.stringify(completed)); }catch(e){}
+  document.getElementById("done").textContent=Object.keys(completed).length;
+  var m=document.getElementById("msg");
+  m.className="win";
+  m.textContent="🎉 Bravissimo! Hai scoperto "+p.name+" in "+document.getElementById("time").textContent+"! Prova un altro disegno qui sopra.";
+}
+document.getElementById("checkBtn").addEventListener("click",function(){
+  if(won) return;
+  var p=PUZZLES[lv], errors=0;
+  for(var r=0;r<N;r++) for(var c=0;c<N;c++){
+    var td=cellEl(r,c);
+    if(grid[r][c]===1 && p.rows[r][c]!=="X"){ td.classList.add("err"); errors++; }
+    else td.classList.remove("err");
+  }
+  var m=document.getElementById("msg");
+  if(errors===0) m.textContent="✔ Finora tutto giusto! Continua così.";
+  else m.textContent="Attenzione: "+errors+(errors===1?" casella colorata è":" caselle colorate sono")+" nel posto sbagliato (in rosa).";
+  setTimeout(function(){ board.querySelectorAll("td.err").forEach(function(td){ td.classList.remove("err"); }); },2600);
+});
+document.getElementById("hintBtn").addEventListener("click",function(){
+  if(won) return;
+  if(hints<=0){ document.getElementById("msg").textContent="Hai finito gli aiuti per questo disegno. Ce la puoi fare!"; return; }
+  var p=PUZZLES[lv], missing=[];
+  for(var r=0;r<N;r++) for(var c=0;c<N;c++) if(p.rows[r][c]==="X" && grid[r][c]!==1) missing.push([r,c]);
+  if(!missing.length) return;
+  var pick=missing[Math.floor(Math.random()*missing.length)];
+  grid[pick[0]][pick[1]]=1;
+  var td=cellEl(pick[0],pick[1]);
+  td.classList.add("filled"); td.classList.remove("marked"); td.textContent="";
+  hints--;
+  this.textContent="💡 Aiuto ("+hints+" rimasti)";
+  updateCount(); refreshClues(); checkWin();
+});
+document.getElementById("resetBtn").addEventListener("click",function(){
+  build();
+  document.getElementById("hintBtn").textContent="💡 Aiuto (1 casella)";
+  document.getElementById("msg").textContent="Griglia pulita: si ricomincia!";
+});
+document.getElementById("modeFill").addEventListener("click",function(){ mode="fill"; this.classList.add("on"); document.getElementById("modeMark").classList.remove("on"); });
+document.getElementById("modeMark").addEventListener("click",function(){ mode="mark"; this.classList.add("on"); document.getElementById("modeFill").classList.remove("on"); });
+document.querySelectorAll(".levels button").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll(".levels button").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on"); lv=+b.dataset.lv;
+    document.getElementById("hintBtn").textContent="💡 Aiuto (1 casella)";
+    build();
+  });
+});
+build();
+</script>
+</body>
+</html>
